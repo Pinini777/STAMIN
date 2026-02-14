@@ -1,0 +1,55 @@
+name: stamin
+description: "STAMIN - Fitness RPG con estética Pixel. Tracking GPS y gamificación."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.7.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # --- Estado ---
+  flutter_riverpod: any
+  riverpod_annotation: any
+
+  # --- Base de datos local (Offline-first) ---
+  objectbox: any
+  objectbox_flutter_libs: any
+
+  # --- Mapas ---
+  flutter_map: ^6.1.0
+  latlong2: ^0.9.0
+
+  # --- Geolocalización ---
+  geolocator: any
+  permission_handler: any
+
+  # --- Navegación ---
+  go_router: any
+
+  # --- Utilidades ---
+  equatable: any
+  google_fonts: any
+  intl: any
+  uuid: any
+  path_provider: ^2.1.5
+  path: ^1.9.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+  # --- Generadores de código ---
+  build_runner: any
+  riverpod_generator: any
+  objectbox_generator: any
+  flutter_launcher_icons: ^0.13.1
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/icon/

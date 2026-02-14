@@ -1,0 +1,141 @@
+{
+  "_note1": "KEEP THIS FILE! Check it into a version control system (VCS) like git.",
+  "_note2": "ObjectBox manages crucial IDs for your object model. See docs for details.",
+  "_note3": "If you have VCS merge conflicts, you must resolve them according to ObjectBox docs.",
+  "entities": [
+    {
+      "id": "1:7380977193165065408",
+      "lastPropertyId": "7:6202868512123943339",
+      "name": "LocationPointModel",
+      "properties": [
+        {
+          "id": "1:9188730452317932380",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:4197941639382388044",
+          "name": "latitude",
+          "type": 8
+        },
+        {
+          "id": "3:2346442938283541066",
+          "name": "longitude",
+          "type": 8
+        },
+        {
+          "id": "4:5926790629718420736",
+          "name": "altitude",
+          "type": 8
+        },
+        {
+          "id": "5:7984013491460165444",
+          "name": "speed",
+          "type": 8
+        },
+        {
+          "id": "6:448398157129853079",
+          "name": "timestamp",
+          "type": 10
+        },
+        {
+          "id": "7:6202868512123943339",
+          "name": "sessionId",
+          "type": 6
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "2:2820927172805058247",
+      "lastPropertyId": "7:3703926394798002881",
+      "name": "RunSessionModel",
+      "properties": [
+        {
+          "id": "1:7392099476165360413",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:4723304800524842128",
+          "name": "startTime",
+          "type": 10
+        },
+        {
+          "id": "3:3372663830455261962",
+          "name": "endTime",
+          "type": 10
+        },
+        {
+          "id": "4:1681121440533404295",
+          "name": "totalDistanceMeters",
+          "type": 8
+        },
+        {
+          "id": "5:8452827031498879036",
+          "name": "elapsedSeconds",
+          "type": 6
+        },
+        {
+          "id": "6:4753232949632786688",
+          "name": "isCompleted",
+          "type": 1
+        },
+        {
+          "id": "7:3703926394798002881",
+          "name": "xpEarned",
+          "type": 6
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "3:4356424236281915519",
+      "lastPropertyId": "9:2642540127929380176",
+      "name": "UserProfileModel",
+      "properties": [
+        {
+          "id": "1:6676664936369892762",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:4941588745973074829",
+          "name": "name",
+          "type": 9
+        },
+        {
+          "id": "3:3651451412142071125",
+          "name": "totalXp",
+          "type": 6
+        },
+        {
+          "id": "9:2642540127929380176",
+          "name": "totalDistanceMeters",
+          "type": 8
+        }
+      ],
+      "relations": []
+    }
+  ],
+  "lastEntityId": "3:4356424236281915519",
+  "lastIndexId": "0:0",
+  "lastRelationId": "0:0",
+  "lastSequenceId": "0:0",
+  "modelVersion": 5,
+  "modelVersionParserMinimum": 5,
+  "retiredEntityUids": [],
+  "retiredIndexUids": [],
+  "retiredPropertyUids": [
+    319407027444998221,
+    8886472237471494306,
+    2055106428009411378,
+    8739865006416541800,
+    1434746479906516039
+  ],
+  "retiredRelationUids": [],
+  "version": 1
+}

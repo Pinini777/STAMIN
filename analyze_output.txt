@@ -1,0 +1,27 @@
+﻿Analyzing stamin...                                             
+
+   info - Use 'const' with the constructor to improve performance - lib\core\theme\app_theme.dart:71:18 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\core\theme\app_theme.dart:116:35 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\features\home\presentation\pages\main_screen.dart:126:28 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\features\home\presentation\pages\main_screen.dart:259:41 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\home\presentation\pages\main_screen.dart:382:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\home\presentation\pages\main_screen.dart:504:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\home\presentation\pages\main_screen.dart:549:46 - deprecated_member_use
+   info - Missing a required trailing comma - lib\features\run_tracking\presentation\controllers\tracking_controller.dart:149:8 - require_trailing_commas
+   info - Missing a required trailing comma - lib\features\run_tracking\presentation\controllers\tracking_controller.dart:182:6 - require_trailing_commas
+   info - Missing a required trailing comma - lib\features\run_tracking\presentation\controllers\tracking_controller.dart:190:10 - require_trailing_commas
+   info - Missing a required trailing comma - lib\features\run_tracking\presentation\controllers\tracking_controller.dart:245:6 - require_trailing_commas
+   info - Missing a required trailing comma - lib\features\run_tracking\presentation\controllers\tracking_controller.dart:255:6 - require_trailing_commas
+   info - Missing a required trailing comma - lib\features\run_tracking\presentation\controllers\tracking_controller.dart:274:6 - require_trailing_commas
+   info - Missing a required trailing comma - lib\features\run_tracking\presentation\controllers\tracking_controller.dart:322:6 - require_trailing_commas
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\run_tracking\presentation\widgets\run_metrics_bar.dart:26:33 - deprecated_member_use
+
+flutter : 15 issues found. (ran in 21.7s)
+En línea: 1 Carácter: 1
++ flutter analyze 2>&1 | Out-File -FilePath 
+C:\STAMIN\stamin\analyze_ou ...
++ ~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (15 issues  
+   found. (ran in 21.7s):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

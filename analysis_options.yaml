@@ -1,0 +1,58 @@
+# Configuración estricta de análisis estático para STAMIN.
+# Basada en las reglas recomendadas de Flutter con extensiones estrictas.
+
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  # Excluir archivos generados automáticamente
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - "lib/objectbox.g.dart"
+    - "lib/**/objectbox.g.dart"
+  
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+
+  errors:
+    # Tratar warnings como errores para mayor rigurosidad
+    missing_return: error
+    dead_code: warning
+    unused_import: warning
+    unused_local_variable: warning
+
+linter:
+  rules:
+    # --- Estilo ---
+    prefer_single_quotes: true
+    require_trailing_commas: true
+    always_use_package_imports: true
+    sort_child_properties_last: true
+    use_colored_box: true
+    use_decorated_box: true
+
+    # --- Seguridad ---
+    avoid_print: true
+    avoid_dynamic_calls: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    prefer_const_literals_to_create_immutables: true
+    prefer_final_fields: true
+    prefer_final_locals: true
+
+    # --- Documentación ---
+    slash_for_doc_comments: true
+
+    # --- Clean Code ---
+    avoid_unnecessary_containers: true
+    sized_box_for_whitespace: true
+    prefer_is_empty: true
+    prefer_is_not_empty: true
+    unnecessary_this: true
+    unnecessary_new: true
+    unnecessary_const: true
+    unnecessary_string_interpolations: true
+    unnecessary_brace_in_string_interps: true
+    no_leading_underscores_for_local_identifiers: true
