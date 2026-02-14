@@ -1,31 +1,29 @@
-# 🏃‍♂️ STAMIN - Fitness RPG
+# STAMIN - Fitness RPG
 
-**STAMIN** convierte tus carreras diarias en una aventura RPG. Gana experiencia (XP), sube de nivel y conquista territorios mientras mejoras tu salud.
+**STAMIN** Es una app de Running con un sistema de gamificacion que busca, a traves de competencia activa entre usuarios, que estos generen un habito saludable para sus vidas, como caminar, correr o andar en bicicleta.
 
-![STAMIN Banner](assets/images/banner.png) *(Placeholder)*
+##  Características (MVP)
 
-## 🎮 Características (MVP)
-
-### 📍 GPS Tracking de Precisión
+### GPS Tracking de Precisión
 - Rastreo en tiempo real usando `geolocator`.
-- Dibuja tu ruta en el mapa con `flutter_map`.
+- Dibuja el trackeo en el mapa con `flutter_map`.
 - Métricas en vivo: Distancia, Tiempo, Ritmo, Velocidad.
 - **Modo Background:** Sigue rastreando con la pantalla apagada (Android Foreground Service).
 
-### ⚔️ Gamificación
+###  Gamificación
 - **Sistema de XP:** Gana puntos por cada kilómetro y minuto de esfuerzo.
 - **Niveles:** Sube de nivel y desbloquea (futuros) logros.
 - **Dominio:** Calcula el área aproximada de tu territorio conquistado.
 
-### 🎨 Estética Retro
+###  Estética 
 - Interfaz inspirada en videojuegos de 8-bit.
 - Fuente pixelada `Press Start 2P`.
 - Botones con sombras duras y bordes definidos.
 - Mapa limpio estilo "Positron".
-
+Busco que la interfaz se vea limpia, moderna, pero fusionada con una estetica de 8 bits.
 ---
 
-## 🏗️ Arquitectura Técnica
+##  Arquitectura Técnica
 
 El proyecto sigue una arquitectura limpia (Clean Architecture) modularizada por features.
 
@@ -48,9 +46,7 @@ lib/
 - **ObjectBox:** Base de datos NoSQL de alto rendimiento para guardar miles de puntos GPS sin lag.
 - **Geolocator:** Acceso nativo al hardware GPS.
 
----
-
-## 🚀 Setup y Compilación
+##  Setup y Compilación
 
 ### Requisitos Previos
 - Flutter SDK instalado.
@@ -81,8 +77,7 @@ lib/
 
 ---
 
-## 📝 Notas de Desarrollo
+##  Notas de Desarrollo
 - **Persistencia:** Las sesiones se guardan solo al finalizar. Si la app se cierra bruscamente, el state se pierde (mejora pendiente para v2).
 - **Mapa:** Usa tiles de CartoDB (gratis, pero requiere atribución).
 
-© 2026 STAMIN Team. Hecho con ❤️ y código.
