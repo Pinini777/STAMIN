@@ -8,14 +8,14 @@ import 'package:stamin/core/theme/app_text_styles.dart';
 import 'package:stamin/core/widgets/pixel_container.dart';
 import 'package:stamin/features/activity/domain/entities/daily_step_record.dart';
 import 'package:stamin/features/activity/presentation/providers/activity_provider.dart';
+import 'package:stamin/features/settings/presentation/providers/settings_provider.dart';
 
 // ─────────────────────────────────────────────────────────────
 // Historial de Pasos Diarios — Rediseño con más estadísticas
 // ─────────────────────────────────────────────────────────────
 
 // Umbrales de actividad para color de barras
-const int _kActiveThreshold = 4000;
-const int _kOnFireThreshold = 8000;
+// Umbrales calculados en base al objetivo del usuario
 
 class ActivityHistoryScreen extends ConsumerStatefulWidget {
   const ActivityHistoryScreen({super.key});
@@ -111,7 +111,11 @@ class _HistoryChart extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final historyAsync = ref.watch(activityHistoryProvider(days));
     final stepsTodayAsync = ref.watch(dailyStepsProvider);
+    final stepGoal = ref.watch(stepGoalProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final onFireThreshold = stepGoal;
+    final activeThreshold = (stepGoal / 2).toInt();
 
     return historyAsync.when(
       loading:
@@ -143,12 +147,12 @@ class _HistoryChart extends ConsumerWidget {
             allRecords.isEmpty
                 ? 0
                 : allRecords.map((r) => r.steps).reduce(math.max);
-        final streak = _calculateStreak(allRecords, now);
+        final streak = _calculateStreak(allRecords, now, activeThreshold);
 
         // ── Datos para gráfico ───────────────────────────
         List<_ChartData> chartData;
         if (days > 35) {
-          chartData = _aggregateByMonth(allRecords);
+          chartData = _aggregateByMonth(allRecords, activeThreshold, onFireThreshold);
         } else {
           chartData =
               allRecords
@@ -157,7 +161,7 @@ class _HistoryChart extends ConsumerWidget {
                       label: DateFormat.E().format(r.date).substring(0, 1),
                       fullDate: DateFormat('d MMM').format(r.date),
                       value: r.steps,
-                      color: _barColor(r.steps, isDark),
+                      color: _barColor(r.steps, isDark, activeThreshold, onFireThreshold),
                       isToday: _isSameDay(r.date, now),
                     ),
                   )
@@ -246,7 +250,7 @@ class _HistoryChart extends ConsumerWidget {
                   const SizedBox(height: 12),
 
                   // ── Leyenda de actividad ─────────────
-                  _ActivityLegend(isDark: isDark),
+                  _ActivityLegend(isDark: isDark, activeThreshold: activeThreshold, onFireThreshold: onFireThreshold),
                   const SizedBox(height: 20),
 
                   // ── Gráfico de barras ────────────────
@@ -265,15 +269,15 @@ class _HistoryChart extends ConsumerWidget {
 
   // ── Helpers ──────────────────────────────────────────────
 
-  Color _barColor(int steps, bool isDark) {
-    if (steps >= _kOnFireThreshold) return AppColors.secondary;
-    if (steps >= _kActiveThreshold) return AppColors.primary;
+  Color _barColor(int steps, bool isDark, int activeThreshold, int onFireThreshold) {
+    if (steps >= onFireThreshold) return AppColors.secondary;
+    if (steps >= activeThreshold) return AppColors.primary;
     return isDark
         ? AppColors.textDisabledDark.withValues(alpha: 0.6)
         : const Color(0xFFD0D0D0);
   }
 
-  int _calculateStreak(List<DailyStepRecord> records, DateTime now) {
+  int _calculateStreak(List<DailyStepRecord> records, DateTime now, int activeThreshold) {
     if (records.isEmpty) return 0;
     int streak = 0;
     // Recorrer hacia atrás desde hoy
@@ -284,7 +288,7 @@ class _HistoryChart extends ConsumerWidget {
         now.day,
       ).subtract(Duration(days: i));
       final found = records.any(
-        (r) => _isSameDay(r.date, checkDate) && r.steps >= _kActiveThreshold,
+        (r) => _isSameDay(r.date, checkDate) && r.steps >= activeThreshold,
       );
       if (found) {
         streak++;
@@ -305,7 +309,7 @@ class _HistoryChart extends ConsumerWidget {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
-  List<_ChartData> _aggregateByMonth(List<DailyStepRecord> records) {
+  List<_ChartData> _aggregateByMonth(List<DailyStepRecord> records, int activeThreshold, int onFireThreshold) {
     final List<_ChartData> result = [];
     if (records.isEmpty) return result;
 
@@ -328,9 +332,9 @@ class _HistoryChart extends ConsumerWidget {
           fullDate: monthLabel,
           value: monthTotal,
           color:
-              monthTotal >= _kOnFireThreshold * 15
+              monthTotal >= onFireThreshold * 15
                   ? AppColors.secondary
-                  : monthTotal >= _kActiveThreshold * 15
+                  : monthTotal >= activeThreshold * 15
                   ? AppColors.primary
                   : const Color(0xFFD0D0D0),
           isToday: isCurrentMonth,
@@ -401,7 +405,14 @@ class _StatCard extends StatelessWidget {
 
 class _ActivityLegend extends StatelessWidget {
   final bool isDark;
-  const _ActivityLegend({required this.isDark});
+  final int activeThreshold;
+  final int onFireThreshold;
+
+  const _ActivityLegend({
+    required this.isDark,
+    required this.activeThreshold,
+    required this.onFireThreshold,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -415,19 +426,19 @@ class _ActivityLegend extends StatelessWidget {
       children: [
         _LegendDot(
           color: restColor,
-          label: '<${_kActiveThreshold ~/ 1000}K',
+          label: '<${activeThreshold ~/ 1000}K',
           isDark: isDark,
         ),
         const SizedBox(width: 16),
         _LegendDot(
           color: AppColors.primary,
-          label: '${_kActiveThreshold ~/ 1000}K+',
+          label: '${activeThreshold ~/ 1000}K+',
           isDark: isDark,
         ),
         const SizedBox(width: 16),
         _LegendDot(
           color: AppColors.secondary,
-          label: '${_kOnFireThreshold ~/ 1000}K+ 🔥',
+          label: '${onFireThreshold ~/ 1000}K+ 🔥',
           isDark: isDark,
         ),
       ],

@@ -35,6 +35,9 @@ class RunSessionModel {
   double areaSqM;
   String activityType;
 
+  /// Modo de sesion: 'RECORRIDO' o 'DOMINIO'.
+  String sessionMode;
+
   /// Constructor por defecto requerido por ObjectBox.
   RunSessionModel({
     this.id = 0,
@@ -46,6 +49,7 @@ class RunSessionModel {
     this.xpEarned = 0,
     this.areaSqM = 0.0,
     this.activityType = 'RUN',
+    this.sessionMode = 'RECORRIDO',
   });
 
   /// Convierte este modelo a la entidad de dominio (sin puntos).
@@ -61,6 +65,7 @@ class RunSessionModel {
       xpEarned: xpEarned,
       areaSqM: areaSqM,
       activityType: activityType,
+      sessionMode: sessionMode,
     );
   }
 
@@ -76,6 +81,7 @@ class RunSessionModel {
       xpEarned: session.xpEarned,
       areaSqM: session.areaSqM,
       activityType: session.activityType,
+      sessionMode: session.sessionMode,
     );
   }
 }

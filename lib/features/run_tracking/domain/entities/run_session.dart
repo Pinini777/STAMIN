@@ -37,6 +37,9 @@ class RunSession extends Equatable {
   /// Tipo de actividad ('RUN', 'WALK', 'CYCLE').
   final String activityType;
 
+  /// Modo de sesion: 'RECORRIDO' (clasico) o 'DOMINIO' (conquista de territorio).
+  final String sessionMode;
+
   /// Crea una [RunSession].
   const RunSession({
     this.id = 0,
@@ -49,6 +52,7 @@ class RunSession extends Equatable {
     this.xpEarned = 0,
     this.areaSqM = 0.0,
     this.activityType = 'RUN',
+    this.sessionMode = 'RECORRIDO',
   });
 
   /// Crea una copia con los campos modificados.
@@ -63,6 +67,7 @@ class RunSession extends Equatable {
     int? xpEarned,
     double? areaSqM,
     String? activityType,
+    String? sessionMode,
   }) {
     return RunSession(
       id: id ?? this.id,
@@ -75,6 +80,7 @@ class RunSession extends Equatable {
       xpEarned: xpEarned ?? this.xpEarned,
       areaSqM: areaSqM ?? this.areaSqM,
       activityType: activityType ?? this.activityType,
+      sessionMode: sessionMode ?? this.sessionMode,
     );
   }
 
@@ -134,5 +140,6 @@ class RunSession extends Equatable {
         xpEarned,
         areaSqM,
         activityType,
+        sessionMode,
       ];
 }

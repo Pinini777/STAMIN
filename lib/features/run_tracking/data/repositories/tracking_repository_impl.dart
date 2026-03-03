@@ -80,8 +80,11 @@ class TrackingRepositoryImpl implements TrackingRepository {
   }
 
   @override
-  Future<int> createSession() async {
-    final session = RunSessionModel(startTime: DateTime.now());
+  Future<int> createSession({String sessionMode = 'RECORRIDO'}) async {
+    final session = RunSessionModel(
+      startTime: DateTime.now(),
+      sessionMode: sessionMode,
+    );
     return _sessionBox.put(session);
   }
 
@@ -92,6 +95,7 @@ class TrackingRepositoryImpl implements TrackingRepository {
     required int elapsedSeconds,
     required double areaSqM,
     required String activityType,
+    required String sessionMode,
   }) async {
     final session = _sessionBox.get(sessionId);
     if (session == null) return;
@@ -106,11 +110,12 @@ class TrackingRepositoryImpl implements TrackingRepository {
         elapsedSeconds: elapsedSeconds,
       )
       ..areaSqM = areaSqM
-      ..activityType = activityType;
+      ..activityType = activityType
+      ..sessionMode = sessionMode;
 
     _sessionBox.put(session);
     debugPrint(
-      '💾 [Repo] Session $sessionId updated with Area=$areaSqM, Type=$activityType',
+      '💾 [Repo] Session $sessionId updated with Area=$areaSqM, Type=$activityType, Mode=$sessionMode',
     );
   }
 

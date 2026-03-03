@@ -49,7 +49,7 @@
     },
     {
       "id": "2:2820927172805058247",
-      "lastPropertyId": "9:5445008049850875101",
+      "lastPropertyId": "10:5245812620828630522",
       "name": "RunSessionModel",
       "properties": [
         {
@@ -96,6 +96,11 @@
         {
           "id": "9:5445008049850875101",
           "name": "activityType",
+          "type": 9
+        },
+        {
+          "id": "10:5245812620828630522",
+          "name": "sessionMode",
           "type": 9
         }
       ],

@@ -26,43 +26,82 @@ class RunMetricsBar extends StatelessWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           decoration: BoxDecoration(
             color: context.glassColor,
             borderRadius: BorderRadius.zero,
           ),
-          child: IntrinsicHeight(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _MetricItem(
-                  label: 'DIST',
-                  value: state.distanceFormatted,
-                  unit: 'KM',
-                  accentColor: Theme.of(context).colorScheme.onSurface,
-                  isLarge: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Badge de modo
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: state.isDominio
+                      ? AppColors.accent.withValues(alpha: 0.2)
+                      : AppColors.success.withValues(alpha: 0.2),
+                  border: Border.all(
+                    color: state.isDominio
+                        ? AppColors.accent.withValues(alpha: 0.5)
+                        : AppColors.success.withValues(alpha: 0.5),
+                  ),
                 ),
-                _VerticalDivider(),
-                _MetricItem(
-                  label: 'TIEMPO',
-                  value: state.timeFormatted,
-                  unit: '',
-                  accentColor:
-                      isPaused
-                          ? AppColors.secondary
-                          : Theme.of(context).colorScheme.onSurface,
-                  isLarge: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      state.isDominio ? Icons.shield_rounded : Icons.route_rounded,
+                      color: state.isDominio ? AppColors.accent : AppColors.success,
+                      size: 12,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      state.sessionMode,
+                      style: GoogleFonts.pressStart2p(
+                        fontSize: 7,
+                        color: state.isDominio ? AppColors.accent : AppColors.success,
+                      ),
+                    ),
+                  ],
                 ),
-                _VerticalDivider(),
-                _MetricItem(
-                  label: 'RITMO',
-                  value: state.paceFormatted,
-                  unit: '/KM',
-                  accentColor: AppColors.accent,
-                  isLarge: false,
+              ),
+              const SizedBox(height: 10),
+              // Metricas
+              IntrinsicHeight(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _MetricItem(
+                      label: 'DIST',
+                      value: state.distanceFormatted,
+                      unit: 'KM',
+                      accentColor: Theme.of(context).colorScheme.onSurface,
+                      isLarge: true,
+                    ),
+                    _VerticalDivider(),
+                    _MetricItem(
+                      label: 'TIEMPO',
+                      value: state.timeFormatted,
+                      unit: '',
+                      accentColor:
+                          isPaused
+                              ? AppColors.secondary
+                              : Theme.of(context).colorScheme.onSurface,
+                      isLarge: true,
+                    ),
+                    _VerticalDivider(),
+                    _MetricItem(
+                      label: 'RITMO',
+                      value: state.paceFormatted,
+                      unit: '/KM',
+                      accentColor: AppColors.accent,
+                      isLarge: false,
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

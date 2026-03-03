@@ -6,14 +6,17 @@ import 'package:stamin/core/widgets/pixel_container.dart';
 import 'package:stamin/features/activity/presentation/providers/activity_provider.dart';
 import 'package:stamin/features/activity/presentation/widgets/pixel_human_silhouette.dart';
 
+import 'package:stamin/features/settings/presentation/providers/settings_provider.dart';
+
 class PixelStepCounter extends ConsumerWidget {
   const PixelStepCounter({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final stepsAsync = ref.watch(dailyStepsProvider);
+    final goal = ref.watch(stepGoalProvider);
     final steps = stepsAsync.asData?.value ?? 0;
-    final level = getActivityLevel(steps);
+    final level = getActivityLevel(steps, targetGoal: goal);
 
     return PixelContainer(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

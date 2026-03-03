@@ -52,9 +52,9 @@ class TrackingNotifier extends Notifier<TrackingState> {
 
   /// Inicia una nueva sesion de tracking.
   /// Pausa el GPS pasivo para evitar dos streams simultaneos.
-  Future<void> startTracking() {
+  Future<void> startTracking({String sessionMode = 'RECORRIDO'}) {
     ref.read(locationServiceProvider.notifier).pausePassiveStream();
-    return _controller.startTracking();
+    return _controller.startTracking(sessionMode: sessionMode);
   }
 
   /// Pausa el tracking.
@@ -65,8 +65,14 @@ class TrackingNotifier extends Notifier<TrackingState> {
 
   /// Detiene la sesion y retorna el ID de la carrera guardada.
   /// Reanuda el GPS pasivo al terminar.
-  Future<int?> stopTracking({String activityType = 'RUN'}) async {
-    final id = await _controller.stopTracking(activityType: activityType);
+  Future<int?> stopTracking({
+    String activityType = 'RUN',
+    String? sessionModeOverride,
+  }) async {
+    final id = await _controller.stopTracking(
+      activityType: activityType,
+      sessionModeOverride: sessionModeOverride,
+    );
     ref.read(locationServiceProvider.notifier).resumePassiveStream();
     return id;
   }

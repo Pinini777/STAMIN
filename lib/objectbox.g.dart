@@ -78,7 +78,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(2, 2820927172805058247),
     name: 'RunSessionModel',
-    lastPropertyId: const obx_int.IdUid(9, 5445008049850875101),
+    lastPropertyId: const obx_int.IdUid(10, 5245812620828630522),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -132,6 +132,12 @@ final _entities = <obx_int.ModelEntity>[
       obx_int.ModelProperty(
         id: const obx_int.IdUid(9, 5445008049850875101),
         name: 'activityType',
+        type: 9,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(10, 5245812620828630522),
+        name: 'sessionMode',
         type: 9,
         flags: 0,
       ),
@@ -381,7 +387,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
       },
       objectToFB: (RunSessionModel object, fb.Builder fbb) {
         final activityTypeOffset = fbb.writeString(object.activityType);
-        fbb.startTable(10);
+        final sessionModeOffset = fbb.writeString(object.sessionMode);
+        fbb.startTable(11);
         fbb.addInt64(0, object.id);
         fbb.addInt64(1, object.startTime.millisecondsSinceEpoch);
         fbb.addInt64(2, object.endTime?.millisecondsSinceEpoch);
@@ -391,6 +398,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(6, object.xpEarned);
         fbb.addFloat64(7, object.areaSqM);
         fbb.addOffset(8, activityTypeOffset);
+        fbb.addOffset(9, sessionModeOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -447,6 +455,9 @@ obx_int.ModelDefinition getObjectBoxModel() {
         final activityTypeParam = const fb.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 20, '');
+        final sessionModeParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 22, '');
         final object = RunSessionModel(
           id: idParam,
           startTime: startTimeParam,
@@ -457,6 +468,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
           xpEarned: xpEarnedParam,
           areaSqM: areaSqMParam,
           activityType: activityTypeParam,
+          sessionMode: sessionModeParam,
         );
 
         return object;
@@ -696,6 +708,11 @@ class RunSessionModel_ {
   /// See [RunSessionModel.activityType].
   static final activityType = obx.QueryStringProperty<RunSessionModel>(
     _entities[1].properties[8],
+  );
+
+  /// See [RunSessionModel.sessionMode].
+  static final sessionMode = obx.QueryStringProperty<RunSessionModel>(
+    _entities[1].properties[9],
   );
 }
 

@@ -27,6 +27,9 @@ class TrackingState {
   final bool hasPermission;
   final String? errorMessage;
 
+  /// Modo de sesion: 'RECORRIDO' o 'DOMINIO'.
+  final String sessionMode;
+
   const TrackingState({
     this.status = TrackingStatus.idle,
     this.sessionId = 0,
@@ -36,6 +39,7 @@ class TrackingState {
     this.currentSpeed = 0.0,
     this.hasPermission = false,
     this.errorMessage,
+    this.sessionMode = 'RECORRIDO',
   });
 
   TrackingState copyWith({
@@ -47,6 +51,7 @@ class TrackingState {
     double? currentSpeed,
     bool? hasPermission,
     String? errorMessage,
+    String? sessionMode,
   }) {
     return TrackingState(
       status: status ?? this.status,
@@ -57,8 +62,30 @@ class TrackingState {
       currentSpeed: currentSpeed ?? this.currentSpeed,
       hasPermission: hasPermission ?? this.hasPermission,
       errorMessage: errorMessage,
+      sessionMode: sessionMode ?? this.sessionMode,
     );
   }
+
+  /// Distancia en metros entre el primer y ultimo punto GPS.
+  /// Usado para validar el cierre de un Dominio.
+  double get distanceToStart {
+    if (routePoints.length < 2) return double.infinity;
+    final first = routePoints.first;
+    final last = routePoints.last;
+    const r = 6371000.0;
+    const p = pi / 180;
+    final a =
+        0.5 -
+        cos((last.latitude - first.latitude) * p) / 2 +
+        cos(first.latitude * p) *
+            cos(last.latitude * p) *
+            (1 - cos((last.longitude - first.longitude) * p)) /
+            2;
+    return 2 * r * asin(sqrt(a));
+  }
+
+  /// True si estamos en modo DOMINIO.
+  bool get isDominio => sessionMode == 'DOMINIO';
 
   // --- Formatters ---
 
@@ -138,8 +165,8 @@ class TrackingController {
 
   // ------------------------------------------------------------------
 
-  Future<void> startTracking() async {
-    debugPrint('▶ [TrackingController] startTracking() called');
+  Future<void> startTracking({String sessionMode = 'RECORRIDO'}) async {
+    debugPrint('▶ [TrackingController] startTracking(mode=$sessionMode)');
 
     // 1. Limpieza preventiva (Stop pre-arranque)
     await _stopStreams();
@@ -151,8 +178,10 @@ class TrackingController {
       if (!_state.hasPermission) return;
     }
 
-    // 3. Crear sesión en DB
-    final sessionId = await _repository.createSession();
+    // 3. Crear sesion en DB
+    final sessionId = await _repository.createSession(
+      sessionMode: sessionMode,
+    );
 
     // 4. Estado Inicial Tracking
     _updateState(
@@ -164,10 +193,11 @@ class TrackingController {
         elapsedSeconds: 0,
         currentSpeed: 0.0,
         hasPermission: true,
+        sessionMode: sessionMode,
       ),
     );
 
-    // 5. Cronómetro
+    // 5. Cronometro
     _stopwatch = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_state.status == TrackingStatus.tracking) {
         _updateState(
@@ -177,21 +207,19 @@ class TrackingController {
     });
 
     // 6. Suscripcion al stream GPS del repositorio.
-    // Usa AndroidSettings + ForegroundNotificationConfig para mantener
-    // el GPS activo con la pantalla apagada (Foreground Service).
     _gpsSubscription = _repository
         .watchPosition(distanceFilter: 3)
         .listen(
           (LocationPoint point) {
             _onLocationReceived(point);
           },
-          onError: (error) {
+          onError: (Object error) {
             debugPrint('[GPS ERROR]: $error');
           },
         );
 
     debugPrint(
-      '[TrackingController] Tracking iniciado con Foreground Service.',
+      '[TrackingController] Tracking iniciado con Foreground Service (mode=$sessionMode).',
     );
   }
 
@@ -199,25 +227,35 @@ class TrackingController {
   // Stop & Finish (EL FIX DE ORO)
   // ------------------------------------------------------------------
 
-  /// Detiene la ejecución, guarda y devuelve el ID.
+  /// Detiene la ejecucion, guarda y devuelve el ID.
   /// NO resetea el estado visual inmediatamente para evitar parpadeos antes de navegar.
-  Future<int> stopTracking({String activityType = 'RUN'}) async {
-    debugPrint('⏹️ [TrackingController] stopTracking($activityType)');
+  Future<int> stopTracking({
+    String activityType = 'RUN',
+    String? sessionModeOverride,
+  }) async {
+    final finalMode = sessionModeOverride ?? _state.sessionMode;
+    debugPrint('⏹️ [TrackingController] stopTracking($activityType, mode=$finalMode)');
 
-    // 1. Pausar lógica (Matar streams inmediatamente)
+    // 1. Pausar logica (Matar streams inmediatamente)
     await _stopStreams();
 
     try {
       // 2. Calcular Datos Finales (Territorio) en memoria
       final finalPoints = _state.routePoints;
-      final hull = TerritoryHelper.calculateConvexHull(finalPoints);
-      final areaSqM = TerritoryHelper.calculateArea(hull);
+      double areaSqM = 0.0;
+
+      // Solo calculamos area para el modo DOMINIO Y SOLO SI EL MODO FINAL ES DOMINIO
+      final isFinalDominio = finalMode == 'DOMINIO';
+      if (isFinalDominio && finalPoints.length >= 10) {
+        final hull = TerritoryHelper.calculateConvexHull(finalPoints);
+        areaSqM = TerritoryHelper.calculateArea(hull);
+      }
 
       debugPrint(
-        '💾 Calculando: ${finalPoints.length} pts -> Area: $areaSqM m²',
+        '💾 Calculando: ${finalPoints.length} pts -> Area: $areaSqM m² (mode=$finalMode)',
       );
 
-      // 3. Persistir sesión
+      // 3. Persistir sesion
       if (_state.sessionId > 0) {
         await _repository.finishSession(
           sessionId: _state.sessionId,
@@ -225,6 +263,7 @@ class TrackingController {
           elapsedSeconds: _state.elapsedSeconds,
           areaSqM: areaSqM,
           activityType: activityType,
+          sessionMode: finalMode,
         );
         debugPrint('✔ Session Saved: ${_state.sessionId}');
         return _state.sessionId;
@@ -232,7 +271,7 @@ class TrackingController {
       return 0;
     } catch (e) {
       debugPrint('🔴 Error saving session: $e');
-      rethrow; // Dejar que la UI maneje el error
+      rethrow;
     }
   }
 

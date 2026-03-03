@@ -17,7 +17,7 @@ abstract class TrackingRepository {
   Future<void> saveLocationPoint(LocationPoint point, int sessionId);
 
   /// Crea una nueva sesión de carrera y retorna su ID.
-  Future<int> createSession();
+  Future<int> createSession({String sessionMode = 'RECORRIDO'});
 
   /// Finaliza la sesión con los datos finales.
   Future<void> finishSession({
@@ -26,6 +26,7 @@ abstract class TrackingRepository {
     required int elapsedSeconds,
     required double areaSqM,
     required String activityType,
+    required String sessionMode,
   });
 
   /// Obtiene una sesión por su ID, incluyendo todos sus puntos.

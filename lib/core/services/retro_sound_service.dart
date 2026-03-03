@@ -13,9 +13,12 @@ class RetroSoundService {
 
   final AudioPlayer _player = AudioPlayer();
 
+  bool isSoundEnabled = true;
+
   /// 🔊 Cambio de selección (Menú / Tabs) - Estilo "COIN"
   /// Dos tonos rápidos ascendentes (B5 -> E6)
   Future<void> playMenuSelect() async {
+    if (!isSoundEnabled) return;
     try {
       final wav = _synthesizeRetro(
         durationSeconds: 0.12,
@@ -33,6 +36,7 @@ class RetroSoundService {
   /// 🔊 Botón regular - Estilo "CURSOR BLIP"
   /// Tono muy corto, seco, bajando levemente el pitch
   Future<void> playButtonPress() async {
+    if (!isSoundEnabled) return;
     try {
       final wav = _synthesizeRetro(
         durationSeconds: 0.06,
@@ -48,6 +52,7 @@ class RetroSoundService {
   /// 🔊 Acción positiva (Iniciar / Reanudar) - Estilo "1-UP / JUMP"
   /// Pitido que sube rápidamente de tono (Slide up)
   Future<void> playActionStart() async {
+    if (!isSoundEnabled) return;
     try {
       final wav = _synthesizeRetro(
         durationSeconds: 0.28,
@@ -64,6 +69,7 @@ class RetroSoundService {
   /// 🔊 Acción negativa (Pausar) - Estilo "BUMP / CANCEL"
   /// Pitido rasposo descendente
   Future<void> playActionStop() async {
+    if (!isSoundEnabled) return;
     try {
       final wav = _synthesizeRetro(
         durationSeconds: 0.25,
@@ -79,6 +85,7 @@ class RetroSoundService {
   /// 🔊 Finalizar (Completado) - Estilo "LEVEL CLEAR"
   /// Tres notas rápidas ascendentes (Arpegio C5 -> E5 -> G5)
   Future<void> playSuccess() async {
+    if (!isSoundEnabled) return;
     try {
       final wav = _synthesizeRetro(
         durationSeconds: 0.35,

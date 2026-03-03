@@ -19,6 +19,8 @@ import 'package:stamin/features/run_tracking/presentation/widgets/run_controls.d
 import 'package:stamin/features/run_tracking/presentation/widgets/run_metrics_bar.dart';
 import 'package:stamin/features/activity/presentation/widgets/pixel_step_counter.dart';
 import 'package:stamin/core/widgets/pixel_icon.dart';
+import 'package:stamin/features/run_tracking/presentation/widgets/session_mode_dialog.dart';
+import 'package:stamin/features/run_tracking/presentation/widgets/domain_warning_dialog.dart';
 
 // ---------------------------------------------------------------------------
 // Tipo de actividad local
@@ -739,10 +741,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
   Widget _buildStartButton() {
     return PixelButton(
       text: 'INICIAR',
-      onPressed: () {
-        RetroSoundService().playActionStart();
-        ref.read(trackingControllerProvider.notifier).startTracking();
-      },
+      onPressed: _onStartPressed,
       color: AppColors.primary,
       textColor: AppColors.accent,
       height: 60,
@@ -753,6 +752,19 @@ class _MainScreenState extends ConsumerState<MainScreen>
         size: 30,
         color: AppColors.accent,
       ),
+    );
+  }
+
+  Future<void> _onStartPressed() async {
+    RetroSoundService().playActionStart();
+    
+    // 1. Mostrar selector de modo
+    final mode = await SessionModeDialog.show(context);
+    if (mode == null || !mounted) return;
+
+    // 2. Iniciar tracking con el modo seleccionado
+    ref.read(trackingControllerProvider.notifier).startTracking(
+      sessionMode: mode,
     );
   }
 
@@ -875,8 +887,37 @@ class _MainScreenState extends ConsumerState<MainScreen>
   }
 
   Future<void> _onStopPressed() async {
-    // ── Guardia: sesión sin movimiento ──────────────────────────
     final currentState = ref.read(trackingControllerProvider);
+    String? sessionModeOverride;
+
+    // ── Guardia: Validación Dominio Cerrado ──────────────────────
+    if (currentState.isDominio && currentState.status != TrackingStatus.idle) {
+      if (currentState.routePoints.isNotEmpty && currentState.distanceToStart > 10.0) {
+        // Pausar momentáneamente mientras decide
+        if (currentState.status == TrackingStatus.tracking) {
+          ref.read(trackingControllerProvider.notifier).pauseTracking();
+        }
+
+        final action = await DomainWarningDialog.show(
+          context,
+          distanceToStart: currentState.distanceToStart,
+        );
+
+        if (action == false) {
+          // Reanudar tracking si el usuario decidió seguir caminando
+          ref.read(trackingControllerProvider.notifier).resumeTracking();
+          return;
+        } else if (action == true) {
+          // Si decide terminar igual, cambiamos el modo a RECORRIDO
+          sessionModeOverride = 'RECORRIDO';
+        } else {
+          // Si cerró el dialog sin elegir nada (backdrop tap), continuamos pausados.
+          return;
+        }
+      }
+    }
+
+    // ── Guardia: sesión sin movimiento ──────────────────────────
     if (currentState.totalDistanceMeters < 1.0) {
       final shouldSave = await showDialog<bool>(
         context: context,
@@ -970,7 +1011,10 @@ class _MainScreenState extends ConsumerState<MainScreen>
       // 2. Await Persistencia real
       final sessionId = await ref
           .read(trackingControllerProvider.notifier)
-          .stopTracking(activityType: activityTypeStr);
+          .stopTracking(
+            activityType: activityTypeStr,
+            sessionModeOverride: sessionModeOverride,
+          );
 
       // 3. Cerrar Loading (siempre)
       if (mounted) {
@@ -985,9 +1029,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text(
-                'No se pudo guardar la sesión (datos insuficientes?)',
-              ),
+              content: Text('No se pudo guardar la sesión (datos insuficientes?)'),
             ),
           );
         }

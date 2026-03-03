@@ -14,10 +14,10 @@ enum StepActivityLevel {
   onFire,
 }
 
-/// Determina el nivel de actividad según los pasos.
-StepActivityLevel getActivityLevel(int steps) {
-  if (steps >= 6000) return StepActivityLevel.onFire;
-  if (steps >= 4000) return StepActivityLevel.active;
+/// Determina el nivel de actividad según los pasos y el objetivo.
+StepActivityLevel getActivityLevel(int steps, {int targetGoal = 6000}) {
+  if (steps >= targetGoal) return StepActivityLevel.onFire;
+  if (steps >= (targetGoal / 2)) return StepActivityLevel.active;
   return StepActivityLevel.resting;
 }
 
