@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:geolocator/geolocator.dart';
-
 import 'package:flutter/foundation.dart';
 
 import 'package:stamin/features/run_tracking/domain/entities/location_point.dart';
@@ -103,9 +101,9 @@ class TrackingController {
   final void Function(TrackingState) _onStateChanged;
 
   TrackingState _state;
-  
-  // -- SIMPLIFICACIÓN TOTAL: Solo suscripciones directas, sin Controllers intermedios --
-  StreamSubscription<Position>? _gpsSubscription;
+
+  // Suscripcion al stream GPS del repositorio (con Foreground Service)
+  StreamSubscription<LocationPoint>? _gpsSubscription;
   Timer? _stopwatch;
 
   TrackingState get state => _state;
@@ -113,9 +111,9 @@ class TrackingController {
   TrackingController({
     required TrackingRepository repository,
     required void Function(TrackingState) onStateChanged,
-  })  : _repository = repository,
-        _onStateChanged = onStateChanged,
-        _state = const TrackingState();
+  }) : _repository = repository,
+       _onStateChanged = onStateChanged,
+       _state = const TrackingState();
 
   // ------------------------------------------------------------------
   // Permissions
@@ -130,9 +128,11 @@ class TrackingController {
     final granted = await _repository.requestLocationPermission();
     _updateState(_state.copyWith(hasPermission: granted));
     if (!granted) {
-      _updateState(_state.copyWith(
-        errorMessage: 'Se necesitan permisos de ubicación para rastrear.',
-      ),);
+      _updateState(
+        _state.copyWith(
+          errorMessage: 'Se necesitan permisos de ubicación para rastrear.',
+        ),
+      );
     }
   }
 
@@ -153,51 +153,46 @@ class TrackingController {
 
     // 3. Crear sesión en DB
     final sessionId = await _repository.createSession();
-    
+
     // 4. Estado Inicial Tracking
-    _updateState(TrackingState(
-      status: TrackingStatus.tracking,
-      sessionId: sessionId,
-      routePoints: const <LocationPoint>[],
-      totalDistanceMeters: 0.0,
-      elapsedSeconds: 0,
-      currentSpeed: 0.0,
-      hasPermission: true,
-    ),);
+    _updateState(
+      TrackingState(
+        status: TrackingStatus.tracking,
+        sessionId: sessionId,
+        routePoints: const <LocationPoint>[],
+        totalDistanceMeters: 0.0,
+        elapsedSeconds: 0,
+        currentSpeed: 0.0,
+        hasPermission: true,
+      ),
+    );
 
     // 5. Cronómetro
     _stopwatch = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_state.status == TrackingStatus.tracking) {
-        _updateState(_state.copyWith(
-          elapsedSeconds: _state.elapsedSeconds + 1,
-        ),);
+        _updateState(
+          _state.copyWith(elapsedSeconds: _state.elapsedSeconds + 1),
+        );
       }
     });
 
-    // 6. Suscripción Directa al Geolocator (Sin StreamController intermedio)
-    const settings = LocationSettings(
-      accuracy: LocationAccuracy.high,
-      distanceFilter: 3,
-    );
-
-    _gpsSubscription = Geolocator.getPositionStream(locationSettings: settings).listen(
-      (Position position) {
-        // Convertir a dominio
-        final point = LocationPoint(
-          latitude: position.latitude,
-          longitude: position.longitude,
-          altitude: position.altitude,
-          speed: position.speed,
-          timestamp: position.timestamp,
+    // 6. Suscripcion al stream GPS del repositorio.
+    // Usa AndroidSettings + ForegroundNotificationConfig para mantener
+    // el GPS activo con la pantalla apagada (Foreground Service).
+    _gpsSubscription = _repository
+        .watchPosition(distanceFilter: 3)
+        .listen(
+          (LocationPoint point) {
+            _onLocationReceived(point);
+          },
+          onError: (error) {
+            debugPrint('[GPS ERROR]: $error');
+          },
         );
-        _onLocationReceived(point);
-      },
-      onError: (error) {
-        debugPrint('🔴 [GPS ERROR]: $error');
-      },
+
+    debugPrint(
+      '[TrackingController] Tracking iniciado con Foreground Service.',
     );
-    
-    debugPrint('✔ [TrackingController] Tracking iniciado con Streams Directos (Safe).');
   }
 
   // ------------------------------------------------------------------
@@ -208,7 +203,7 @@ class TrackingController {
   /// NO resetea el estado visual inmediatamente para evitar parpadeos antes de navegar.
   Future<int> stopTracking({String activityType = 'RUN'}) async {
     debugPrint('⏹️ [TrackingController] stopTracking($activityType)');
-    
+
     // 1. Pausar lógica (Matar streams inmediatamente)
     await _stopStreams();
 
@@ -218,7 +213,9 @@ class TrackingController {
       final hull = TerritoryHelper.calculateConvexHull(finalPoints);
       final areaSqM = TerritoryHelper.calculateArea(hull);
 
-      debugPrint('💾 Calculando: ${finalPoints.length} pts -> Area: $areaSqM m²');
+      debugPrint(
+        '💾 Calculando: ${finalPoints.length} pts -> Area: $areaSqM m²',
+      );
 
       // 3. Persistir sesión
       if (_state.sessionId > 0) {
@@ -252,7 +249,7 @@ class TrackingController {
   }
 
   void _resetState() {
-     _updateState(const TrackingState());
+    _updateState(const TrackingState());
   }
 
   // ------------------------------------------------------------------
@@ -267,19 +264,26 @@ class TrackingController {
     if (_state.routePoints.isNotEmpty) {
       final last = _state.routePoints.last;
       newDist += _haversineDistance(
-        last.latitude, last.longitude,
-        point.latitude, point.longitude,
+        last.latitude,
+        last.longitude,
+        point.latitude,
+        point.longitude,
       );
     }
 
     // Update State (Inmutable)
-    final newPoints = List<LocationPoint>.unmodifiable([..._state.routePoints, point]);
-    
-    _updateState(_state.copyWith(
-      routePoints: newPoints,
-      totalDistanceMeters: newDist,
-      currentSpeed: point.speed,
-    ),);
+    final newPoints = List<LocationPoint>.unmodifiable([
+      ..._state.routePoints,
+      point,
+    ]);
+
+    _updateState(
+      _state.copyWith(
+        routePoints: newPoints,
+        totalDistanceMeters: newDist,
+        currentSpeed: point.speed,
+      ),
+    );
 
     // Persistir punto
     _repository.saveLocationPoint(point, _state.sessionId);
@@ -289,7 +293,7 @@ class TrackingController {
     _state = newState;
     _onStateChanged(newState);
   }
-  
+
   void pauseTracking() {
     _gpsSubscription?.pause();
     _updateState(_state.copyWith(status: TrackingStatus.paused));
@@ -299,16 +303,22 @@ class TrackingController {
     _gpsSubscription?.resume();
     _updateState(_state.copyWith(status: TrackingStatus.tracking));
   }
-  
-  double _haversineDistance(double lat1, double lon1, double lat2, double lon2) {
+
+  double _haversineDistance(
+    double lat1,
+    double lon1,
+    double lat2,
+    double lon2,
+  ) {
     const r = 6371000.0;
     const p = pi / 180;
-    final a = 0.5 - cos((lat2 - lat1) * p) / 2 + 
-              cos(lat1 * p) * cos(lat2 * p) * 
-              (1 - cos((lon2 - lon1) * p)) / 2;
+    final a =
+        0.5 -
+        cos((lat2 - lat1) * p) / 2 +
+        cos(lat1 * p) * cos(lat2 * p) * (1 - cos((lon2 - lon1) * p)) / 2;
     return 2 * r * asin(sqrt(a));
   }
-  
+
   void dispose() {
     _stopStreams();
   }

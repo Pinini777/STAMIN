@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:stamin/core/services/objectbox_service.dart';
+import 'package:stamin/core/services/location_service.dart';
 import 'package:stamin/features/run_tracking/data/repositories/tracking_repository_impl.dart';
 import 'package:stamin/features/run_tracking/domain/entities/run_session.dart';
 import 'package:stamin/features/run_tracking/domain/repositories/tracking_repository.dart';
@@ -34,8 +35,7 @@ class TrackingNotifier extends Notifier<TrackingState> {
 
   @override
   TrackingState build() {
-    final TrackingRepository repository =
-        ref.watch(trackingRepositoryProvider);
+    final TrackingRepository repository = ref.watch(trackingRepositoryProvider);
     _controller = TrackingController(
       repository: repository,
       onStateChanged: (TrackingState newState) {
@@ -50,8 +50,12 @@ class TrackingNotifier extends Notifier<TrackingState> {
   /// Verifica y solicita permisos de ubicación.
   Future<void> checkPermissions() => _controller.checkPermissions();
 
-  /// Inicia una nueva sesión de tracking.
-  Future<void> startTracking() => _controller.startTracking();
+  /// Inicia una nueva sesion de tracking.
+  /// Pausa el GPS pasivo para evitar dos streams simultaneos.
+  Future<void> startTracking() {
+    ref.read(locationServiceProvider.notifier).pausePassiveStream();
+    return _controller.startTracking();
+  }
 
   /// Pausa el tracking.
   void pauseTracking() => _controller.pauseTracking();
@@ -59,9 +63,13 @@ class TrackingNotifier extends Notifier<TrackingState> {
   /// Reanuda el tracking desde pausa.
   void resumeTracking() => _controller.resumeTracking();
 
-  /// Detiene la sesión y retorna el ID de la carrera guardada.
-  Future<int?> stopTracking({String activityType = 'RUN'}) => 
-      _controller.stopTracking(activityType: activityType);
+  /// Detiene la sesion y retorna el ID de la carrera guardada.
+  /// Reanuda el GPS pasivo al terminar.
+  Future<int?> stopTracking({String activityType = 'RUN'}) async {
+    final id = await _controller.stopTracking(activityType: activityType);
+    ref.read(locationServiceProvider.notifier).resumePassiveStream();
+    return id;
+  }
 
   /// Resetea el estado del controlador completamente.
   /// Llamar cuando se vuelve al Home para poder iniciar una nueva carrera.
@@ -79,16 +87,16 @@ class TrackingNotifier extends Notifier<TrackingState> {
 
 /// Provider que obtiene la lista de sesiones completadas.
 /// Se invalida cuando se vuelve al Home para refrescar datos.
-final sessionsListProvider =
-    FutureProvider<List<RunSession>>((Ref ref) async {
-  final TrackingRepository repository =
-      ref.watch(trackingRepositoryProvider);
+final sessionsListProvider = FutureProvider<List<RunSession>>((Ref ref) async {
+  final TrackingRepository repository = ref.watch(trackingRepositoryProvider);
   return repository.getAllSessions();
 });
 
 /// Provider para cargar una sesión específica por ID.
-final runSessionProvider =
-    FutureProvider.family<RunSession?, int>((Ref ref, int id) async {
+final runSessionProvider = FutureProvider.family<RunSession?, int>((
+  Ref ref,
+  int id,
+) async {
   final repository = ref.watch(trackingRepositoryProvider);
   return repository.getSession(id);
 });

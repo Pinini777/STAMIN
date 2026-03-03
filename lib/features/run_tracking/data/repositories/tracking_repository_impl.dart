@@ -34,12 +34,18 @@ class TrackingRepositoryImpl implements TrackingRepository {
       accuracy: LocationAccuracy.high,
       distanceFilter: distanceFilter,
       forceLocationManager:
-          true, // Forzar LocationManager en vez de FusedLocationProviderClient
-      intervalDuration: const Duration(seconds: 1),
+          false, // FusedLocationProvider: mejor precision y bateria
+      intervalDuration: const Duration(seconds: 2),
       foregroundNotificationConfig: const ForegroundNotificationConfig(
-        notificationTitle: 'STAMIN Tracking',
-        notificationText: 'Registrando tu carrera...',
+        notificationTitle: 'STAMIN - Tracking Activo',
+        notificationText: 'Registrando tu sesion de entrenamiento.',
+        notificationChannelName: 'STAMIN GPS Tracking',
+        notificationIcon: AndroidResource(
+          name: 'launcher_icon',
+          defType: 'mipmap',
+        ),
         enableWakeLock: true,
+        setOngoing: true,
       ),
     );
 

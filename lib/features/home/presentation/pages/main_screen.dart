@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:stamin/core/theme/app_colors.dart';
 import 'package:stamin/core/theme/app_text_styles.dart';
 import 'package:stamin/core/services/retro_sound_service.dart';
+import 'package:stamin/core/services/location_service.dart';
+import 'package:stamin/core/services/cached_tile_provider.dart';
 import 'package:stamin/core/theme/theme_extensions.dart';
 import 'package:stamin/core/widgets/pixel_container.dart';
 import 'package:stamin/features/gamification/domain/entities/user_profile.dart';
@@ -41,9 +42,9 @@ class _MainScreenState extends ConsumerState<MainScreen>
   final MapController _mapController = MapController();
 
   // Estado local
-  bool _isLoadingLocation = false;
-  LatLng? _userPosition; // Posición GPS real (independiente de tracking)
+  LatLng? _userPosition; // Posicion GPS real (independiente de tracking)
   ActivityType _selectedActivity = ActivityType.run;
+  bool _hasInitialCentered = false; // Centrar mapa solo la primera vez
 
   // Animación del pulso del marcador
   late AnimationController _pulseController;
@@ -67,7 +68,8 @@ class _MainScreenState extends ConsumerState<MainScreen>
     );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _locateUser();
+      // Inicializar el servicio de ubicacion pasiva (auto-centra el mapa).
+      ref.read(locationServiceProvider);
       ref.read(trackingControllerProvider.notifier).checkPermissions();
     });
   }
@@ -82,32 +84,13 @@ class _MainScreenState extends ConsumerState<MainScreen>
   // GPS helpers
   // -----------------------------------------------------------------------
 
-  Future<void> _locateUser() async {
-    if (_isLoadingLocation) return; // Evitar doble-tap
-    setState(() => _isLoadingLocation = true);
-
-    try {
-      LocationPermission perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
-        if (perm == LocationPermission.denied) return;
-      }
-      if (perm == LocationPermission.deniedForever) return;
-
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 10),
-        ),
-      );
-
-      final ll = LatLng(pos.latitude, pos.longitude);
-      _mapController.move(ll, 16.0);
-      setState(() => _userPosition = ll);
-    } catch (e) {
-      debugPrint('[MainScreen] _locateUser error: $e');
-    } finally {
-      if (mounted) setState(() => _isLoadingLocation = false);
+  /// Centra el mapa en la posicion actual del LocationService.
+  /// Respuesta instantanea: no hace llamadas de red, solo lee el estado.
+  void _recenterMap() {
+    final pos = ref.read(locationServiceProvider).position;
+    if (pos != null) {
+      _mapController.move(pos, 16.0);
+      setState(() => _userPosition = pos);
     }
   }
 
@@ -119,12 +102,31 @@ class _MainScreenState extends ConsumerState<MainScreen>
   Widget build(BuildContext context) {
     final ts = ref.watch(trackingControllerProvider);
     final profile = ref.watch(userProfileProvider);
+    final locationState = ref.watch(locationServiceProvider);
 
     // Auto-follow durante tracking
     _autoFollow(ts);
 
-    // Derivar la posición "visible" del marcador:
-    // Prioridad tracking > GPS idle  (nunca null → mapa arranca en Bs.As.)
+    // Auto-centrar en la primera posicion pasiva recibida (una sola vez).
+    if (!_hasInitialCentered &&
+        ts.status == TrackingStatus.idle &&
+        locationState.position != null) {
+      _hasInitialCentered = true;
+      _userPosition = locationState.position;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        try {
+          _mapController.move(locationState.position!, 16.0);
+        } catch (_) {}
+      });
+    }
+
+    // Actualizar posicion pasiva (sin forzar centrado del mapa).
+    if (ts.status == TrackingStatus.idle && locationState.position != null) {
+      _userPosition = locationState.position;
+    }
+
+    // Derivar la posicion "visible" del marcador:
+    // Prioridad tracking > GPS idle (nunca null -> mapa arranca en Bs.As.)
     final LatLng markerPos =
         ts.routePoints.isNotEmpty
             ? LatLng(
@@ -140,22 +142,6 @@ class _MainScreenState extends ConsumerState<MainScreen>
         children: [
           // ============ CAPA 0 — MAPA (fondo absoluto) ============
           Positioned.fill(child: _buildMap(ts, markerPos)),
-
-          // ============ CAPA 1 — Loading bar ============
-          if (_isLoadingLocation)
-            const Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: SafeArea(
-                bottom: false,
-                child: LinearProgressIndicator(
-                  minHeight: 2,
-                  backgroundColor: Colors.transparent,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
 
           // ============ CAPA 2 — Header (solo idle) ============
           if (ts.status == TrackingStatus.idle)
@@ -323,6 +309,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
         TileLayer(
           urlTemplate: context.mapTileUrl,
           subdomains: const ['a', 'b', 'c', 'd'],
+          tileProvider: CachedTileProvider(),
         ),
 
         // 2. Polyline (ruta) – solo cuando hay ≥ 2 puntos
@@ -819,7 +806,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
     return GestureDetector(
       onTap: () {
         RetroSoundService().playButtonPress();
-        _locateUser();
+        _recenterMap();
       },
       child: Container(
         width: 52,
@@ -835,22 +822,12 @@ class _MainScreenState extends ConsumerState<MainScreen>
           ],
         ),
         child: Center(
-          child:
-              _isLoadingLocation
-                  ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: iconColor,
-                    ),
-                  )
-                  : PixelIcon(
-                    assetName: 'location',
-                    fallbackIcon: Icons.my_location_rounded,
-                    size: 28,
-                    color: iconColor,
-                  ),
+          child: PixelIcon(
+            assetName: 'location',
+            fallbackIcon: Icons.my_location_rounded,
+            size: 28,
+            color: iconColor,
+          ),
         ),
       ),
     );
