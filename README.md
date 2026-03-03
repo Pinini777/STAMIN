@@ -1,18 +1,18 @@
 ﻿# STAMIN
 
-STAMIN es una aplicacion movil de fitness desarrollada en Flutter que combina rastreo GPS, conquista territorial y progresion RPG para motivar la actividad fisica diaria.
+STAMIN es una aplicacion movil de Running desarrollada en Flutter que combina rastreo GPS, conquista territorial y progresion RPG para motivar la actividad fisica diaria.
 
-El proyecto es desarrollado en solitario con asistencia del sistema de agentes Antigravity (modelos Claude Opus y Gemini con pensamiento extendido).
+El proyecto es desarrollado por su laburante de confianza, con asistencia de Agentes, aplicando Skills. El IDE utilizado fue Antigravity. 
 
 ---
 
 ## Funcionalidades
 
-**Rastreo GPS activo.** Registra distancia, tiempo, velocidad y ritmo en tiempo real. Los datos se persisten localmente de forma inmediata (offline-first).
+**Rastreo GPS activo.** : Registra distancia, tiempo, velocidad y ritmo en tiempo real. Los datos se persisten localmente de forma inmediata (offline-first).
 
-**Conquista territorial.** Al finalizar una sesion, el sistema aplica el algoritmo Convex Hull sobre los puntos GPS para calcular y visualizar el area geografica conquistada.
+**Conquista territorial.**:(A MEJORAR)  Al finalizar una sesion, el sistema aplica el algoritmo Convex Hull sobre los puntos GPS para calcular y visualizar el area geografica conquistada.
 
-**Sistema de XP y niveles.** Cada sesion otorga puntos de experiencia segun distancia y tiempo. Formula: 100 XP por kilometro + 5 XP por minuto.
+**Sistema de XP y niveles.**:(A MEJORAR) Cada sesion otorga puntos de experiencia segun distancia y tiempo. Formula: 100 XP por kilometro + 5 XP por minuto.
 
 **Podometro diario.** Conteo de pasos en segundo plano usando sensores del dispositivo. Reinicio automatico a medianoche. Historial semanal, mensual y anual.
 
@@ -24,7 +24,7 @@ El proyecto es desarrollado en solitario con asistencia del sistema de agentes A
 
 - Flutter 3 / Dart 3
 - Riverpod (gestion de estado y dependencias)
-- ObjectBox (base de datos local embebida, offline-first)
+- ObjectBox (base de datos local embebida, offline-first) (A CAMBIAR)
 - flutter_map + OpenStreetMap (mapa vectorial)
 - Geolocator (GPS en tiempo real)
 - Pedometer (conteo de pasos)
@@ -58,7 +58,7 @@ Se requiere un dispositivo Android fisico o emulador con soporte de GPS para pro
 
 La documentacion tecnica completa se encuentra en el directorio `.docs/`.
 
-El punto de entrada es `.docs/INDEX.md`, que enlaza todos los documentos del proyecto:
+El punto de entrada es `.docs/INDEX.md`, que enlaza todos los documentos del proyecto, nombrados uno por uno (En ingles por que se lee mas fachero):
 
 - ARCHITECTURE.md: estructura en capas y flujo de datos.
 - STACK.md: tecnologias utilizadas y justificacion.
