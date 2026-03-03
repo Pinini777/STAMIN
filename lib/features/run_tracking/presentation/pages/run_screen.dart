@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:stamin/core/theme/app_colors.dart';
+import 'package:stamin/core/theme/theme_extensions.dart';
 import 'package:stamin/features/run_tracking/presentation/controllers/tracking_controller.dart';
 import 'package:stamin/features/run_tracking/presentation/providers/tracking_providers.dart';
 import 'package:stamin/features/run_tracking/presentation/widgets/run_controls.dart';
@@ -39,8 +40,7 @@ class _RunScreenState extends ConsumerState<RunScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final TrackingState trackingState =
-        ref.watch(trackingControllerProvider);
+    final TrackingState trackingState = ref.watch(trackingControllerProvider);
 
     // Centrar mapa en el último punto si estamos trackeando.
     _autoCenterMap(trackingState);
@@ -90,9 +90,10 @@ class _RunScreenState extends ConsumerState<RunScreen> {
   /// Construye el widget del mapa con flutter_map.
   Widget _buildMap(TrackingState trackingState) {
     // Puntos de la ruta convertidos a LatLng para flutter_map.
-    final List<LatLng> routeLatLngs = trackingState.routePoints
-        .map((p) => LatLng(p.latitude, p.longitude))
-        .toList();
+    final List<LatLng> routeLatLngs =
+        trackingState.routePoints
+            .map((p) => LatLng(p.latitude, p.longitude))
+            .toList();
 
     return FlutterMap(
       mapController: _mapController,
@@ -106,8 +107,7 @@ class _RunScreenState extends ConsumerState<RunScreen> {
       children: [
         // Capa de tiles — CartoDB Dark Matter (gratis, oscuro).
         TileLayer(
-          urlTemplate:
-              'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+          urlTemplate: context.mapTileUrl,
           subdomains: const ['a', 'b', 'c', 'd'],
           userAgentPackageName: 'com.stamin.app',
           maxZoom: 19,
@@ -119,10 +119,10 @@ class _RunScreenState extends ConsumerState<RunScreen> {
             polylines: [
               Polyline(
                 points: routeLatLngs,
-                color: AppColors.primaryOrange,
+                color: AppColors.primary,
                 strokeWidth: 5.0,
                 // Borde brillante tipo neon para estética RPG.
-                borderColor: AppColors.primaryOrange.withAlpha(80),
+                borderColor: AppColors.primary.withAlpha(80),
                 borderStrokeWidth: 10.0,
               ),
             ],
@@ -138,15 +138,15 @@ class _RunScreenState extends ConsumerState<RunScreen> {
                 height: 24,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppColors.primaryOrange,
+                    color: AppColors.primary,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: AppColors.textPrimary,
+                      color: Theme.of(context).colorScheme.onSurface,
                       width: 3,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primaryOrange.withAlpha(150),
+                        color: AppColors.primary.withAlpha(150),
                         blurRadius: 12,
                         spreadRadius: 4,
                       ),
@@ -166,8 +166,7 @@ class _RunScreenState extends ConsumerState<RunScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.red.withAlpha(40),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.redAccent, width: 1),
+        borderRadius: BorderRadius.zero,
       ),
       child: Row(
         children: [
@@ -226,10 +225,9 @@ class _RunScreenState extends ConsumerState<RunScreen> {
       // Resetear el controlador para la siguiente carrera.
       ref.read(trackingControllerProvider.notifier).resetTracking();
       // Navegar a la pantalla de resumen con la sesión.
-      await Navigator.of(context).pushReplacementNamed(
-        '/summary',
-        arguments: session,
-      );
+      await Navigator.of(
+        context,
+      ).pushReplacementNamed('/summary', arguments: session);
     }
   }
 }

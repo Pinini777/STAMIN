@@ -1,83 +1,71 @@
-# STAMIN - Fitness RPG
+﻿# STAMIN
 
-**STAMIN** Es una app de Running con un sistema de gamificacion que busca, a traves de competencia activa entre usuarios, que estos generen un habito saludable para sus vidas, como caminar, correr o andar en bicicleta.
+STAMIN es una aplicacion movil de fitness desarrollada en Flutter que combina rastreo GPS, conquista territorial y progresion RPG para motivar la actividad fisica diaria.
 
-##  Características (MVP)
+El proyecto es desarrollado en solitario con asistencia del sistema de agentes Antigravity (modelos Claude Opus y Gemini con pensamiento extendido).
 
-### GPS Tracking de Precisión
-- Rastreo en tiempo real usando `geolocator`.
-- Dibuja el trackeo en el mapa con `flutter_map`.
-- Métricas en vivo: Distancia, Tiempo, Ritmo, Velocidad.
-- **Modo Background:** Sigue rastreando con la pantalla apagada (Android Foreground Service).
-
-###  Gamificación
-- **Sistema de XP:** Gana puntos por cada kilómetro y minuto de esfuerzo.
-- **Niveles:** Sube de nivel y desbloquea (futuros) logros.
-- **Dominio:** Calcula el área aproximada de tu territorio conquistado.
-
-###  Estética 
-- Interfaz inspirada en videojuegos de 8-bit.
-- Fuente pixelada `Press Start 2P`.
-- Botones con sombras duras y bordes definidos.
-- Mapa limpio estilo "Positron".
-Busco que la interfaz se vea limpia, moderna, pero fusionada con una estetica de 8 bits.
 ---
 
-##  Arquitectura Técnica
+## Funcionalidades
 
-El proyecto sigue una arquitectura limpia (Clean Architecture) modularizada por features.
+**Rastreo GPS activo.** Registra distancia, tiempo, velocidad y ritmo en tiempo real. Los datos se persisten localmente de forma inmediata (offline-first).
 
-```ascii
-lib/
-├── core/               # Utilidades, Theme, Router, Widgets compartidos
-├── features/
-│   ├── home/           # Pantalla principal (Mapa)
-│   ├── run_tracking/   # Lógica de GPS, DB y Sesiones
-│   │   ├── data/       # Repositorios, Modelos (ObjectBox)
-│   │   ├── domain/     # Entidades, Interfaces
-│   │   └── presentation/ # UI, Controllers, Riverpod Notifiers
-│   └── gamification/   # Lógica de XP y Niveles
-└── main.dart           # Entry point
-```
+**Conquista territorial.** Al finalizar una sesion, el sistema aplica el algoritmo Convex Hull sobre los puntos GPS para calcular y visualizar el area geografica conquistada.
 
-### Tecnologías Clave
-- **Flutter** 3.29.0+
-- **Riverpod:** Gestión de estado reactiva.
-- **ObjectBox:** Base de datos NoSQL de alto rendimiento para guardar miles de puntos GPS sin lag.
-- **Geolocator:** Acceso nativo al hardware GPS.
+**Sistema de XP y niveles.** Cada sesion otorga puntos de experiencia segun distancia y tiempo. Formula: 100 XP por kilometro + 5 XP por minuto.
 
-##  Setup y Compilación
+**Podometro diario.** Conteo de pasos en segundo plano usando sensores del dispositivo. Reinicio automatico a medianoche. Historial semanal, mensual y anual.
 
-### Requisitos Previos
-- Flutter SDK instalado.
-- Dispositivo Android (versión mínima SDK 21) o Emulador.
-- Clave de API no requerida (Mapas usan OpenStreetMap/CartoDB).
+**Audio retro.** Sintetizador PCM 8-bit generado en tiempo de ejecucion. No utiliza archivos de audio en disco.
 
-### Pasos
-1. **Clonar el repositorio:**
-   ```bash
-   git clone https://github.com/tu-usuario/stamin.git
-   cd stamin
+---
+
+## Stack Tecnologico
+
+- Flutter 3 / Dart 3
+- Riverpod (gestion de estado y dependencias)
+- ObjectBox (base de datos local embebida, offline-first)
+- flutter_map + OpenStreetMap (mapa vectorial)
+- Geolocator (GPS en tiempo real)
+- Pedometer (conteo de pasos)
+- audioplayers (reproduccion de audio PCM sintetizado)
+
+---
+
+## Como ejecutar
+
+1. Instalar dependencias:
    ```
-
-2. **Instalar dependencias:**
-   ```bash
+   flutter clean
    flutter pub get
    ```
 
-3. **Generar código de ObjectBox (si modificas modelos):**
-   ```bash
-   flutter pub run build_runner build
+2. Generar codigo (ObjectBox + Riverpod):
+   ```
+   dart run build_runner build --delete-conflicting-outputs
    ```
 
-4. **Ejecutar en dispositivo:**
-   ```bash
+3. Ejecutar en dispositivo:
+   ```
    flutter run --release
    ```
 
+Se requiere un dispositivo Android fisico o emulador con soporte de GPS para probar las funcionalidades de rastreo.
+
 ---
 
-##  Notas de Desarrollo
-- **Persistencia:** Las sesiones se guardan solo al finalizar. Si la app se cierra bruscamente, el state se pierde (mejora pendiente para v2).
-- **Mapa:** Usa tiles de CartoDB (gratis, pero requiere atribución).
+## Documentacion
 
+La documentacion tecnica completa se encuentra en el directorio `.docs/`.
+
+El punto de entrada es `.docs/INDEX.md`, que enlaza todos los documentos del proyecto:
+
+- ARCHITECTURE.md: estructura en capas y flujo de datos.
+- STACK.md: tecnologias utilizadas y justificacion.
+- CURRENT_STATE.md: estado actual del MVP e hitos completados.
+- DATA_PERSISTENCE_LOCAL.md: entidades ObjectBox y contratos de repositorio.
+- UI_UX.md: sistema de diseno, componentes y reglas visuales.
+- TROUBLESHOOTING.md: errores conocidos y soluciones.
+- SERVICES.md: documentacion de todas las funciones publicas de los servicios principales.
+
+El subdirectorio `.docs/functions/` contiene especificaciones de funcionalidades futuras y en diseno.

@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Internet requerido para tiles del mapa -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Activity Recognition para contar pasos (Android 10+) -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
     <application
         android:label="STAMIN"

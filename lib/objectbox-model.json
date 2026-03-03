@@ -49,7 +49,7 @@
     },
     {
       "id": "2:2820927172805058247",
-      "lastPropertyId": "7:3703926394798002881",
+      "lastPropertyId": "9:5445008049850875101",
       "name": "RunSessionModel",
       "properties": [
         {
@@ -87,6 +87,16 @@
           "id": "7:3703926394798002881",
           "name": "xpEarned",
           "type": 6
+        },
+        {
+          "id": "8:8584114795350016531",
+          "name": "areaSqM",
+          "type": 8
+        },
+        {
+          "id": "9:5445008049850875101",
+          "name": "activityType",
+          "type": 9
         }
       ],
       "relations": []
@@ -119,10 +129,65 @@
         }
       ],
       "relations": []
+    },
+    {
+      "id": "4:463711456509322597",
+      "lastPropertyId": "4:4337048475236868907",
+      "name": "DevicePedometerState",
+      "properties": [
+        {
+          "id": "1:8591605486963727781",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:7520656401982459116",
+          "name": "lastSensorValue",
+          "type": 6
+        },
+        {
+          "id": "3:5773679700478195203",
+          "name": "stepsAtMidnightOffset",
+          "type": 6
+        },
+        {
+          "id": "4:4337048475236868907",
+          "name": "lastSavedDate",
+          "type": 10
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "5:9144755494990168867",
+      "lastPropertyId": "3:7233381243560065971",
+      "name": "DailyActivityModel",
+      "properties": [
+        {
+          "id": "1:935782620906807926",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:6030941767074137936",
+          "name": "date",
+          "indexId": "1:4331210523084378905",
+          "type": 10,
+          "flags": 8
+        },
+        {
+          "id": "3:7233381243560065971",
+          "name": "steps",
+          "type": 6
+        }
+      ],
+      "relations": []
     }
   ],
-  "lastEntityId": "3:4356424236281915519",
-  "lastIndexId": "0:0",
+  "lastEntityId": "5:9144755494990168867",
+  "lastIndexId": "1:4331210523084378905",
   "lastRelationId": "0:0",
   "lastSequenceId": "0:0",
   "modelVersion": 5,

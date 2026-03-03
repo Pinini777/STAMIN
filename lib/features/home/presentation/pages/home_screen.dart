@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:stamin/core/theme/app_colors.dart';
+import 'package:stamin/core/widgets/pixel_container.dart';
 import 'package:stamin/features/gamification/presentation/providers/gamification_providers.dart';
 import 'package:stamin/features/run_tracking/domain/entities/run_session.dart';
 import 'package:stamin/features/run_tracking/presentation/providers/tracking_providers.dart';
@@ -15,21 +16,19 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Escuchar el provider de sesiones.
-    final AsyncValue<List<RunSession>> sessionsAsync =
-        ref.watch(sessionsListProvider);
+    final AsyncValue<List<RunSession>> sessionsAsync = ref.watch(
+      sessionsListProvider,
+    );
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundDark,
-      // AppBar simplificada: solo título.
       appBar: AppBar(
-        backgroundColor: AppColors.backgroundDark,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
         title: Text(
           'STAMIN',
           style: GoogleFonts.pressStart2p(
             fontSize: 18,
-            color: AppColors.primaryOrange,
+            color: AppColors.primary,
             letterSpacing: 3,
           ),
         ),
@@ -48,16 +47,18 @@ class HomeScreen extends ConsumerWidget {
                 }
                 return _buildSessionList(sessions);
               },
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: AppColors.primaryOrange),
-              ),
-              error: (Object error, StackTrace stack) => Center(
-                child: Text(
-                  'Error cargando historial:\n$error',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.textSecondary),
-                ),
-              ),
+              loading:
+                  () => const Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  ),
+              error:
+                  (Object error, StackTrace stack) => Center(
+                    child: Text(
+                      'Error cargando historial:\n$error',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ),
             ),
           ),
         ],
@@ -65,15 +66,12 @@ class HomeScreen extends ConsumerWidget {
       // FAB para iniciar nueva carrera.
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _startNewRun(context),
-        backgroundColor: AppColors.primaryOrange,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: AppColors.primary,
+        foregroundColor: const Color(0xFF1A1A1A),
         icon: const Icon(Icons.directions_run_rounded),
         label: Text(
           'NEW RUN',
-          style: GoogleFonts.pressStart2p(
-            fontSize: 9,
-            letterSpacing: 1,
-          ),
+          style: GoogleFonts.pressStart2p(fontSize: 9, letterSpacing: 1),
         ),
       ),
     );
@@ -145,93 +143,88 @@ class _ProfileHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(userProfileProvider);
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppColors.xpGold.withAlpha(40),
-          width: 1,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      child: PixelContainer(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            // Avatar (Icono).
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: AppColors.xpGold.withAlpha(20)),
+              child: const Icon(
+                Icons.person_rounded,
+                color: AppColors.xpGold,
+                size: 32,
+              ),
+            ),
+            const SizedBox(width: 16),
+            // Info (Nivel + Barra).
+            Expanded(
+              child: profileAsync.when(
+                data: (profile) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            profile.name.toUpperCase(),
+                            style: GoogleFonts.pressStart2p(
+                              fontSize: 10,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            'LVL ${profile.level}',
+                            style: GoogleFonts.pressStart2p(
+                              fontSize: 10,
+                              color: AppColors.xpGold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      // Barra de progreso.
+                      ClipRRect(
+                        borderRadius: BorderRadius.zero,
+                        child: LinearProgressIndicator(
+                          value: profile.levelProgress,
+                          backgroundColor:
+                              Theme.of(
+                                context,
+                              ).colorScheme.surfaceContainerHighest,
+                          color: AppColors.accent,
+                          minHeight: 8,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${profile.xpInCurrentLevel} / 1000 XP',
+                        style: GoogleFonts.robotoMono(
+                          fontSize: 10,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+                loading:
+                    () => const LinearProgressIndicator(
+                      color: AppColors.primary,
+                      backgroundColor: AppColors.surfaceVariant,
+                    ),
+                error:
+                    (_, __) => const Text(
+                      'Error loading profile',
+                      style: TextStyle(color: Colors.red, fontSize: 10),
+                    ),
+              ),
+            ),
+          ],
         ),
-      ),
-      child: Row(
-        children: [
-          // Avatar (Icono).
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.xpGold.withAlpha(20),
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.xpGold, width: 2),
-            ),
-            child: const Icon(
-              Icons.person_rounded,
-              color: AppColors.xpGold,
-              size: 32,
-            ),
-          ),
-          const SizedBox(width: 16),
-          // Info (Nivel + Barra).
-          Expanded(
-            child: profileAsync.when(
-              data: (profile) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          profile.name.toUpperCase(),
-                          style: GoogleFonts.pressStart2p(
-                            fontSize: 10,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          'LVL ${profile.level}',
-                          style: GoogleFonts.pressStart2p(
-                            fontSize: 10,
-                            color: AppColors.xpGold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    // Barra de progreso.
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: profile.levelProgress,
-                        backgroundColor: AppColors.backgroundDark,
-                        color: AppColors.accentTurquoise,
-                        minHeight: 8,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${profile.xpInCurrentLevel} / 1000 XP',
-                      style: GoogleFonts.robotoMono(
-                        fontSize: 10,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                );
-              },
-              loading: () => const LinearProgressIndicator(
-                color: AppColors.primaryOrange,
-                backgroundColor: AppColors.surfaceVariant,
-              ),
-              error: (_, __) => const Text(
-                'Error loading profile',
-                style: TextStyle(color: Colors.red, fontSize: 10),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -248,17 +241,13 @@ class _SessionCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppColors.primaryOrange.withAlpha(40),
-          width: 1.5,
-        ),
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.zero,
         boxShadow: [
           BoxShadow(
-            color: AppColors.primaryOrange.withAlpha(12),
-            blurRadius: 12,
-            spreadRadius: 1,
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 8,
+            offset: const Offset(2, 2),
           ),
         ],
       ),
@@ -283,11 +272,7 @@ class _SessionCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.xpGold.withAlpha(20),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: AppColors.xpGold.withAlpha(60),
-                    width: 1,
-                  ),
+                  borderRadius: BorderRadius.zero,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

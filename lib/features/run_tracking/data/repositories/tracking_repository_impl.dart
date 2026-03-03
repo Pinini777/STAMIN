@@ -26,12 +26,15 @@ class TrackingRepositoryImpl implements TrackingRepository {
 
   @override
   Stream<LocationPoint> watchPosition({int distanceFilter = 3}) {
-    debugPrint('🛰️ [Repository] watchPosition(distanceFilter=$distanceFilter)');
+    debugPrint(
+      '🛰️ [Repository] watchPosition(distanceFilter=$distanceFilter)',
+    );
 
     final locationSettings = AndroidSettings(
       accuracy: LocationAccuracy.high,
       distanceFilter: distanceFilter,
-      forceLocationManager: true, // Forzar LocationManager en vez de FusedLocationProviderClient
+      forceLocationManager:
+          true, // Forzar LocationManager en vez de FusedLocationProviderClient
       intervalDuration: const Duration(seconds: 1),
       foregroundNotificationConfig: const ForegroundNotificationConfig(
         notificationTitle: 'STAMIN Tracking',
@@ -40,28 +43,28 @@ class TrackingRepositoryImpl implements TrackingRepository {
       ),
     );
 
-    return Geolocator.getPositionStream(
-      locationSettings: locationSettings,
-    ).map((Position position) {
-      debugPrint(
-        '🛰️ [Repository] Raw Position: '
-        '${position.latitude.toStringAsFixed(6)}, '
-        '${position.longitude.toStringAsFixed(6)} | '
-        'speed=${position.speed.toStringAsFixed(1)}m/s | '
-        'accuracy=${position.accuracy.toStringAsFixed(0)}m',
-      );
-      return LocationPoint(
-        latitude: position.latitude,
-        longitude: position.longitude,
-        altitude: position.altitude,
-        speed: position.speed,
-        timestamp: position.timestamp,
-      );
-    }).handleError((Object error, StackTrace stackTrace) {
-      // NO tragar silenciosamente — loguear siempre
-      debugPrint('🔴 [Repository] GPS Stream Error: $error');
-      debugPrint('🔴 [Repository] StackTrace: $stackTrace');
-    });
+    return Geolocator.getPositionStream(locationSettings: locationSettings)
+        .map((Position position) {
+          debugPrint(
+            '🛰️ [Repository] Raw Position: '
+            '${position.latitude.toStringAsFixed(6)}, '
+            '${position.longitude.toStringAsFixed(6)} | '
+            'speed=${position.speed.toStringAsFixed(1)}m/s | '
+            'accuracy=${position.accuracy.toStringAsFixed(0)}m',
+          );
+          return LocationPoint(
+            latitude: position.latitude,
+            longitude: position.longitude,
+            altitude: position.altitude,
+            speed: position.speed,
+            timestamp: position.timestamp,
+          );
+        })
+        .handleError((Object error, StackTrace stackTrace) {
+          // NO tragar silenciosamente — loguear siempre
+          debugPrint('🔴 [Repository] GPS Stream Error: $error');
+          debugPrint('🔴 [Repository] StackTrace: $stackTrace');
+        });
   }
 
   @override
@@ -100,7 +103,9 @@ class TrackingRepositoryImpl implements TrackingRepository {
       ..activityType = activityType;
 
     _sessionBox.put(session);
-    debugPrint('💾 [Repo] Session $sessionId updated with Area=$areaSqM, Type=$activityType');
+    debugPrint(
+      '💾 [Repo] Session $sessionId updated with Area=$areaSqM, Type=$activityType',
+    );
   }
 
   @override
@@ -109,28 +114,45 @@ class TrackingRepositoryImpl implements TrackingRepository {
     if (session == null) return null;
 
     // Cargar los puntos asociados a esta sesión.
-    final query = _pointBox
-        .query(LocationPointModel_.sessionId.equals(sessionId))
-        .order<int>(LocationPointModel_.timestamp)
-        .build();
+    final query =
+        _pointBox
+            .query(LocationPointModel_.sessionId.equals(sessionId))
+            .order<int>(LocationPointModel_.timestamp)
+            .build();
     final points = query.find();
     query.close();
 
     return session.toDomain().copyWith(
-          routePoints: points.map((p) => p.toDomain()).toList(),
-        );
+      routePoints: points.map((p) => p.toDomain()).toList(),
+    );
   }
 
   @override
   Future<List<RunSession>> getAllSessions() async {
-    final query = _sessionBox
-        .query(RunSessionModel_.isCompleted.equals(true))
-        .order<int>(RunSessionModel_.startTime, flags: Order.descending)
-        .build();
+    final query =
+        _sessionBox
+            .query(RunSessionModel_.isCompleted.equals(true))
+            .order<int>(RunSessionModel_.startTime, flags: Order.descending)
+            .build();
     final sessions = query.find();
     query.close();
 
-    return sessions.map((s) => s.toDomain()).toList();
+    // Purgar sesiones con 0 metros — no deberían existir en memoria.
+    final zeroDistIds = <int>[];
+    final validSessions = <RunSession>[];
+    for (final s in sessions) {
+      if (s.totalDistanceMeters < 1.0) {
+        zeroDistIds.add(s.id);
+      } else {
+        validSessions.add(s.toDomain());
+      }
+    }
+    if (zeroDistIds.isNotEmpty) {
+      _sessionBox.removeMany(zeroDistIds);
+      debugPrint('🗑️ Purged ${zeroDistIds.length} zero-distance session(s)');
+    }
+
+    return validSessions;
   }
 
   @override

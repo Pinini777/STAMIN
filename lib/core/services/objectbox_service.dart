@@ -1,4 +1,5 @@
 import 'package:stamin/objectbox.g.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Servicio singleton para gestionar la instancia del Store de ObjectBox.
 ///
@@ -23,3 +24,11 @@ class ObjectBoxService {
     return service;
   }
 }
+
+/// Provider global para la instancia de ObjectBoxService.
+/// Se sobreescribe en main.dart con el valor real.
+final objectBoxServiceProvider = Provider<ObjectBoxService>((Ref ref) {
+  throw UnimplementedError(
+    'objectBoxServiceProvider debe ser sobreescrito con ProviderScope.overrides',
+  );
+});

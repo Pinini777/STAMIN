@@ -1,4 +1,3 @@
-import 'dart:math';
 
 import 'package:equatable/equatable.dart';
 import 'package:stamin/features/run_tracking/domain/entities/location_point.dart';
@@ -31,6 +30,9 @@ class RunSession extends Equatable {
 
   /// Área cubierta por el polígono (Convex Hull) en m².
   final double areaSqM;
+
+  /// XP ganado en esta sesión.
+  final int xpEarned;
 
   /// Tipo de actividad ('RUN', 'WALK', 'CYCLE').
   final String activityType;

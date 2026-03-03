@@ -5,6 +5,10 @@ import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:stamin/core/theme/app_colors.dart';
+import 'package:stamin/core/theme/app_text_styles.dart';
+import 'package:stamin/core/services/retro_sound_service.dart';
+import 'package:stamin/core/theme/theme_extensions.dart';
+import 'package:stamin/core/widgets/pixel_container.dart';
 import 'package:stamin/features/gamification/domain/entities/user_profile.dart';
 import 'package:stamin/features/gamification/presentation/providers/gamification_providers.dart';
 import 'package:stamin/features/run_tracking/presentation/controllers/tracking_controller.dart';
@@ -12,6 +16,8 @@ import 'package:stamin/features/run_tracking/presentation/providers/tracking_pro
 import 'package:stamin/core/widgets/pixel_button.dart';
 import 'package:stamin/features/run_tracking/presentation/widgets/run_controls.dart';
 import 'package:stamin/features/run_tracking/presentation/widgets/run_metrics_bar.dart';
+import 'package:stamin/features/activity/presentation/widgets/pixel_step_counter.dart';
+import 'package:stamin/core/widgets/pixel_icon.dart';
 
 // ---------------------------------------------------------------------------
 // Tipo de actividad local
@@ -119,12 +125,13 @@ class _MainScreenState extends ConsumerState<MainScreen>
 
     // Derivar la posición "visible" del marcador:
     // Prioridad tracking > GPS idle  (nunca null → mapa arranca en Bs.As.)
-    final LatLng markerPos = ts.routePoints.isNotEmpty
-        ? LatLng(
-            ts.routePoints.last.latitude,
-            ts.routePoints.last.longitude,
-          )
-        : _userPosition ?? LatLng(-34.6037, -58.3816);
+    final LatLng markerPos =
+        ts.routePoints.isNotEmpty
+            ? LatLng(
+              ts.routePoints.last.latitude,
+              ts.routePoints.last.longitude,
+            )
+            : _userPosition ?? const LatLng(-34.6037, -58.3816);
 
     return Scaffold(
       // Sin fondo blanco visible – el mapa ocupa todo
@@ -145,7 +152,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
                 child: LinearProgressIndicator(
                   minHeight: 2,
                   backgroundColor: Colors.transparent,
-                  color: AppColors.primaryOrange,
+                  color: AppColors.primary,
                 ),
               ),
             ),
@@ -159,9 +166,28 @@ class _MainScreenState extends ConsumerState<MainScreen>
               child: SafeArea(
                 bottom: false,
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: _buildHeader(profile),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Column(
+                    children: [
+                      _buildHeader(profile),
+                      const SizedBox(height: 12),
+                      const SizedBox(height: 12),
+                      Center(
+                        child: GestureDetector(
+                          onTap: () {
+                            RetroSoundService().playButtonPress();
+                            Navigator.of(
+                              context,
+                            ).pushNamed('/activity_history');
+                          },
+                          child: const PixelStepCounter(),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -175,18 +201,43 @@ class _MainScreenState extends ConsumerState<MainScreen>
               child: SafeArea(
                 bottom: false,
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: RunMetricsBar(state: ts),
                 ),
               ),
             ),
 
-          // ============ CAPA 4 — FAB Recentrar ============
+          // ============ CAPA 4 — Floating Controls (History & Recenter) ============
           Positioned(
             right: 16,
             bottom: ts.status == TrackingStatus.idle ? 240 : 140,
-            child: _buildRecenterFab(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (ts.status == TrackingStatus.idle) ...[
+                  _buildPixelFab(
+                    heroTag: 'settings_btn',
+                    onPressed:
+                        () => Navigator.of(context).pushNamed('/settings'),
+                    assetName: 'setting',
+                    fallbackIcon: Icons.settings_rounded,
+                  ),
+                  const SizedBox(height: 12),
+                  _buildPixelFab(
+                    heroTag: 'history_btn',
+                    onPressed:
+                        () => Navigator.of(context).pushNamed('/history'),
+                    assetName: 'history',
+                    fallbackIcon: Icons.history,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                _buildRecenterFab(),
+              ],
+            ),
           ),
 
           // ============ CAPA 5 — Bottom Panel (Idle) ============
@@ -207,12 +258,16 @@ class _MainScreenState extends ConsumerState<MainScreen>
               child: RunControls(
                 state: ts,
                 onStart: () {},
-                onPause: () => ref
-                    .read(trackingControllerProvider.notifier)
-                    .pauseTracking(),
-                onResume: () => ref
-                    .read(trackingControllerProvider.notifier)
-                    .resumeTracking(),
+                onPause:
+                    () =>
+                        ref
+                            .read(trackingControllerProvider.notifier)
+                            .pauseTracking(),
+                onResume:
+                    () =>
+                        ref
+                            .read(trackingControllerProvider.notifier)
+                            .resumeTracking(),
                 onStop: _onStopPressed,
               ),
             ),
@@ -225,11 +280,11 @@ class _MainScreenState extends ConsumerState<MainScreen>
               child: SafeArea(
                 child: Container(
                   margin: const EdgeInsets.all(8),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.black87,
-                    borderRadius: BorderRadius.circular(6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
                   ),
+                  decoration: const BoxDecoration(color: Colors.black87),
                   child: Text(
                     'PTS: ${ts.routePoints.length} | '
                     'LAT: ${markerPos.latitude.toStringAsFixed(4)} | '
@@ -257,7 +312,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
     return FlutterMap(
       mapController: _mapController,
       options: MapOptions(
-        initialCenter: _userPosition ?? LatLng(-34.6037, -58.3816),
+        initialCenter: _userPosition ?? const LatLng(-34.6037, -58.3816),
         initialZoom: 16.0,
         interactionOptions: const InteractionOptions(
           flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
@@ -266,8 +321,7 @@ class _MainScreenState extends ConsumerState<MainScreen>
       children: [
         // 1. Tiles
         TileLayer(
-          urlTemplate:
-              'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+          urlTemplate: context.mapTileUrl,
           subdomains: const ['a', 'b', 'c', 'd'],
         ),
 
@@ -276,10 +330,11 @@ class _MainScreenState extends ConsumerState<MainScreen>
           PolylineLayer(
             polylines: [
               Polyline(
-                points: ts.routePoints
-                    .map((p) => LatLng(p.latitude, p.longitude))
-                    .toList(),
-                color: AppColors.primaryOrange,
+                points:
+                    ts.routePoints
+                        .map((p) => LatLng(p.latitude, p.longitude))
+                        .toList(),
+                color: AppColors.primary,
                 strokeWidth: 5.0,
               ),
             ],
@@ -321,8 +376,9 @@ class _MainScreenState extends ConsumerState<MainScreen>
                 height: 44 + (glow * 4),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.primaryOrange
-                      .withValues(alpha: 0.15 + (glow * 0.1)),
+                  color: AppColors.primary.withValues(
+                    alpha: 0.15 + (glow * 0.1),
+                  ),
                 ),
               ),
               // Capa 2: Anillo blanco sólido (borde del token)
@@ -334,8 +390,9 @@ class _MainScreenState extends ConsumerState<MainScreen>
                   color: Colors.white,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primaryOrange
-                          .withValues(alpha: 0.4 + (glow * 0.2)),
+                      color: AppColors.primary.withValues(
+                        alpha: 0.4 + (glow * 0.2),
+                      ),
                       blurRadius: 12,
                       spreadRadius: 1,
                     ),
@@ -353,11 +410,11 @@ class _MainScreenState extends ConsumerState<MainScreen>
                 height: 22,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.primaryOrange,
+                  color: AppColors.primary,
                 ),
                 child: const Icon(
                   Icons.navigation_rounded,
-                  color: Colors.white,
+                  color: Color(0xFF1A1A1A),
                   size: 14,
                 ),
               ),
@@ -380,121 +437,126 @@ class _MainScreenState extends ConsumerState<MainScreen>
       ActivityType.walk => 'WALKER',
     };
 
-    return Container(
+    return PixelContainer(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
       child: profile.when(
-        data: (p) => Row(
-          children: [
-            // Avatar con borde naranja
-            Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.primaryOrange, width: 2),
-              ),
-              child: CircleAvatar(
-                radius: 20,
-                backgroundColor: Colors.grey[200],
-                backgroundImage: const AssetImage('assets/icon/app_icon.png'),
-                onBackgroundImageError: (_, __) {},
-                child: const Icon(Icons.person, size: 20, color: Colors.grey),
-              ),
-            ),
-            const SizedBox(width: 12),
-            // Info Principal
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // TÍTULO DE ROL (Reactivo)
-                  Text(
-                    roleTitle,
-                    style: GoogleFonts.pressStart2p(
-                      fontSize: 10,
-                      color: AppColors.primaryOrange,
+        data:
+            (p) => Row(
+              children: [
+                // Avatar con borde pixel
+                DecoratedBox(
+                  decoration: const BoxDecoration(),
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Image.asset(
+                      'assets/icon/app_icon.png',
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.none,
+                      errorBuilder:
+                          (_, __, ___) => Container(
+                            color: Colors.grey[200],
+                            child: const Icon(
+                              Icons.person,
+                              size: 20,
+                              color: Colors.grey,
+                            ),
+                          ),
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  // Nombre + Nivel
-                  Row(
+                ),
+                const SizedBox(width: 12),
+                // Info Principal
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Flexible(
-                        child: Text(
-                          p.name.toUpperCase(),
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textDark,
-                          ),
-                          overflow: TextOverflow.ellipsis,
+                      // TÍTULO DE ROL (Reactivo)
+                      Text(
+                        roleTitle,
+                        style: GoogleFonts.pressStart2p(
+                          fontSize: 10,
+                          color: AppColors.primary,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.black,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          'LVL ${p.level}',
-                          style: GoogleFonts.pressStart2p(
-                            fontSize: 8,
-                            color: AppColors.xpGold,
+                      const SizedBox(height: 4),
+                      // Nombre + Nivel
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              p.name.toUpperCase(),
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary,
+                            ),
+                            child: Text(
+                              'LVL ${p.level}',
+                              style: GoogleFonts.pressStart2p(
+                                fontSize: 8,
+                                color: AppColors.xpGold,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-            // XP minibar
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${p.xpInCurrentLevel} XP',
-                  style: GoogleFonts.inter(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey[600],
-                  ),
                 ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  width: 60,
-                  height: 6,
-                  child: LinearProgressIndicator(
-                    value: p.levelProgress,
-                    backgroundColor: Colors.grey[200],
-                    valueColor:
-                        const AlwaysStoppedAnimation(AppColors.primaryOrange),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
+                // XP minibar
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${p.xpInCurrentLevel} XP',
+                      style: GoogleFonts.inter(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    SizedBox(
+                      width: 60,
+                      height: 6,
+                      child: LinearProgressIndicator(
+                        value: p.levelProgress,
+                        backgroundColor: Colors.grey[200],
+                        valueColor: const AlwaysStoppedAnimation(
+                          AppColors.primary,
+                        ),
+                        borderRadius: BorderRadius.zero,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
-        loading: () => const SizedBox(
-          height: 40,
-          child: Center(
-              child: CircularProgressIndicator(
-                  strokeWidth: 2, color: AppColors.primaryOrange)),
-        ),
+        loading:
+            () => const SizedBox(
+              height: 40,
+              child: Center(
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
         error: (_, __) => const SizedBox.shrink(),
       ),
     );
@@ -505,72 +567,185 @@ class _MainScreenState extends ConsumerState<MainScreen>
   // -----------------------------------------------------------------------
 
   Widget _buildActionCard() {
-    return Card(
-      elevation: 8,
-      shadowColor: Colors.black26,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      color: Colors.white,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // --- Row 1: Activity Selector ---
-            _buildActivitySelector(),
-            const SizedBox(height: 20),
-            // --- Row 2: Big Start Button ---
-            _buildStartButton(),
-          ],
-        ),
+    return PixelContainer(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // --- Row 1: Activity Selector ---
+          _buildActivitySelector(),
+          const SizedBox(height: 20),
+          // --- Row 2: Big Start Button ---
+          _buildStartButton(),
+        ],
       ),
     );
   }
 
   Widget _buildActivitySelector() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: ActivityType.values.map((type) {
-        final selected = type == _selectedActivity;
-        return GestureDetector(
-          onTap: () => setState(() => _selectedActivity = type),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            margin: const EdgeInsets.symmetric(horizontal: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: selected
-                  ? AppColors.primaryOrange.withOpacity(0.1)
-                  : Colors.grey[100],
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: selected ? AppColors.primaryOrange : Colors.transparent,
-                width: 1.5,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selectedIdx = _selectedActivity.index;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final selectorWidth = constraints.maxWidth;
+        final itemWidth = selectorWidth / ActivityType.values.length;
+
+        return SizedBox(
+          height: 78,
+          child: Stack(
+            children: [
+              // ── Fondo base ─────────────────────────────────
+              Row(
+                children:
+                    ActivityType.values.map((type) {
+                      return Expanded(
+                        child: Container(
+                          height: 78,
+                          decoration: BoxDecoration(
+                            color:
+                                isDark
+                                    ? AppColors.surfaceVariantDark.withValues(
+                                      alpha: 0.4,
+                                    )
+                                    : Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHighest
+                                        .withValues(alpha: 0.5),
+                          ),
+                        ),
+                      );
+                    }).toList(),
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  _iconFor(type),
-                  size: 20,
-                  color: selected ? AppColors.primaryOrange : Colors.grey[500],
-                ),
-                if (selected) ...[
-                  const SizedBox(width: 6),
-                  Text(
-                    _labelFor(type),
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryOrange,
+
+              // ── Sliding highlight ──────────────────────────
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeOutBack,
+                left: selectedIdx * itemWidth + 3,
+                top: 3,
+                width: itemWidth - 6,
+                height: 72,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 350),
+                  curve: Curves.easeOut,
+                  decoration: const ShapeDecoration(
+                    color: AppColors.primary,
+                    shape: BeveledRectangleBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(4)),
                     ),
                   ),
-                ],
-              ],
-            ),
+                ),
+              ),
+
+              // ── Pixel border animado del seleccionado ──────
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeOutBack,
+                left: selectedIdx * itemWidth + 3,
+                top: 3,
+                width: itemWidth - 6,
+                height: 72,
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _PixelBorderPainter(color: AppColors.primary),
+                    size: Size(itemWidth - 6, 72),
+                  ),
+                ),
+              ),
+
+              // ── Tap targets + icon/label ───────────────────
+              Row(
+                children:
+                    ActivityType.values.map((type) {
+                      final selected = type == _selectedActivity;
+                      const activeColor = AppColors.accent; // MORADO
+                      final inactiveColor =
+                          isDark
+                              ? AppColors.textSecondaryDark
+                              : Theme.of(context).colorScheme.onSurfaceVariant;
+
+                      return Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            if (_selectedActivity != type) {
+                              // Play arcade sound
+                              RetroSoundService().playMenuSelect();
+                              setState(() => _selectedActivity = type);
+                            }
+                          },
+                          child: SizedBox(
+                            height: 78,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                // Ícono con scale-bounce
+                                TweenAnimationBuilder<double>(
+                                  tween: Tween(
+                                    begin: selected ? 0.85 : 1.0,
+                                    end: selected ? 1.0 : 0.85,
+                                  ),
+                                  duration: const Duration(milliseconds: 400),
+                                  curve: Curves.elasticOut,
+                                  builder: (_, scale, child) {
+                                    return Transform.scale(
+                                      scale: scale,
+                                      child: child,
+                                    );
+                                  },
+                                  child: PixelIcon(
+                                    assetName: _iconAssetNameFor(type),
+                                    fallbackIcon: _iconFor(type),
+                                    size: 32,
+                                    color:
+                                        selected ? activeColor : inactiveColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                // Label con opacidad animada
+                                AnimatedDefaultTextStyle(
+                                  duration: const Duration(milliseconds: 250),
+                                  style: AppTextStyles.pixel7.copyWith(
+                                    color:
+                                        selected
+                                            ? activeColor
+                                            : inactiveColor.withValues(
+                                              alpha: 0.7,
+                                            ),
+                                  ),
+                                  child: Text(_labelFor(type).toUpperCase()),
+                                ),
+                                // Barra indicadora pixel bajo el seleccionado
+                                const SizedBox(height: 4),
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 300),
+                                  curve: Curves.easeOut,
+                                  width: selected ? 20 : 0,
+                                  height: 2,
+                                  decoration: ShapeDecoration(
+                                    color:
+                                        selected
+                                            ? activeColor
+                                            : Colors.transparent,
+                                    shape: const BeveledRectangleBorder(
+                                      borderRadius: BorderRadius.all(
+                                        Radius.circular(1),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+              ),
+            ],
           ),
         );
-      }).toList(),
+      },
     );
   }
 
@@ -578,30 +753,106 @@ class _MainScreenState extends ConsumerState<MainScreen>
     return PixelButton(
       text: 'INICIAR',
       onPressed: () {
+        RetroSoundService().playActionStart();
         ref.read(trackingControllerProvider.notifier).startTracking();
       },
-      color: AppColors.primaryOrange,
-      textColor: Colors.white,
+      color: AppColors.primary,
+      textColor: AppColors.accent,
       height: 60,
       fontSize: 16,
-      icon: Icons.play_arrow_rounded,
+      iconWidget: const PixelIcon(
+        assetName: 'run',
+        fallbackIcon: Icons.play_arrow_rounded,
+        size: 30,
+        color: AppColors.accent,
+      ),
+    );
+  }
+
+  /// FAB pixelado con estilo arcade — fondo coloreado, icono contrastante.
+  Widget _buildPixelFab({
+    required String heroTag,
+    required VoidCallback onPressed,
+    required String assetName,
+    required IconData fallbackIcon,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor =
+        isDark ? AppColors.surfaceVariantDark : AppColors.surfaceLight;
+    final iconColor = isDark ? AppColors.primary : AppColors.accent;
+
+    return GestureDetector(
+      onTap: () {
+        RetroSoundService().playButtonPress();
+        onPressed();
+      },
+      child: Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: bgColor,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.4 : 0.10),
+              offset: const Offset(3, 3),
+              blurRadius: 0,
+            ),
+          ],
+        ),
+        child: Center(
+          child: PixelIcon(
+            assetName: assetName,
+            fallbackIcon: fallbackIcon,
+            size: 28,
+            color: iconColor,
+          ),
+        ),
+      ),
     );
   }
 
   Widget _buildRecenterFab() {
-    return FloatingActionButton.small(
-      heroTag: 'recenter_fab',
-      onPressed: _locateUser,
-      backgroundColor: Colors.white,
-      foregroundColor: AppColors.textDark,
-      elevation: 4,
-      child: _isLoadingLocation
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(Icons.my_location_rounded, size: 20),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.accent : AppColors.primary;
+    final iconColor = isDark ? AppColors.primary : const Color(0xFF1A1A1A);
+
+    return GestureDetector(
+      onTap: () {
+        RetroSoundService().playButtonPress();
+        _locateUser();
+      },
+      child: Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: bgColor,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.15),
+              offset: const Offset(3, 3),
+              blurRadius: 0,
+            ),
+          ],
+        ),
+        child: Center(
+          child:
+              _isLoadingLocation
+                  ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: iconColor,
+                    ),
+                  )
+                  : PixelIcon(
+                    assetName: 'location',
+                    fallbackIcon: Icons.my_location_rounded,
+                    size: 28,
+                    color: iconColor,
+                  ),
+        ),
+      ),
     );
   }
 
@@ -609,17 +860,23 @@ class _MainScreenState extends ConsumerState<MainScreen>
   // Helpers
   // -----------------------------------------------------------------------
 
+  String _iconAssetNameFor(ActivityType t) => switch (t) {
+    ActivityType.walk => 'walk',
+    ActivityType.run => 'run',
+    ActivityType.bike => 'bike',
+  };
+
   IconData _iconFor(ActivityType t) => switch (t) {
-        ActivityType.walk => Icons.directions_walk_rounded,
-        ActivityType.run => Icons.directions_run_rounded,
-        ActivityType.bike => Icons.directions_bike_rounded,
-      };
+    ActivityType.walk => Icons.directions_walk_rounded,
+    ActivityType.run => Icons.directions_run_rounded,
+    ActivityType.bike => Icons.directions_bike_rounded,
+  };
 
   String _labelFor(ActivityType t) => switch (t) {
-        ActivityType.walk => 'Walk',
-        ActivityType.run => 'Run',
-        ActivityType.bike => 'Bike',
-      };
+    ActivityType.walk => 'Walk',
+    ActivityType.run => 'Run',
+    ActivityType.bike => 'Bike',
+  };
 
   /// Auto-follow: mueve la cámara al último punto del tracking.
   void _autoFollow(TrackingState ts) {
@@ -641,54 +898,172 @@ class _MainScreenState extends ConsumerState<MainScreen>
   }
 
   Future<void> _onStopPressed() async {
+    // ── Guardia: sesión sin movimiento ──────────────────────────
+    final currentState = ref.read(trackingControllerProvider);
+    if (currentState.totalDistanceMeters < 1.0) {
+      final shouldSave = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder:
+            (ctx) => Dialog(
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              shape: const BeveledRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(4)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '¡ESPERA!',
+                      style: GoogleFonts.pressStart2p(
+                        fontSize: 14,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'No te has movido ni un metro.\n¡Deberías salir a explorar un poco!',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.pressStart2p(
+                        fontSize: 8,
+                        color: AppColors.textPrimary,
+                        height: 1.8,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '¿Guardar la sesión de todas formas?',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: PixelButton(
+                            text: 'VOLVER',
+                            color: AppColors.primary,
+                            onPressed: () => Navigator.of(ctx).pop(false),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: PixelButton(
+                            text: 'GUARDAR',
+                            color: AppColors.accent,
+                            onPressed: () => Navigator.of(ctx).pop(true),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+      );
+
+      if (shouldSave != true) {
+        // El usuario decidió seguir — reanudar tracking
+        if (currentState.status == TrackingStatus.paused) {
+          ref.read(trackingControllerProvider.notifier).resumeTracking();
+        }
+        return;
+      }
+    }
+
+    // ── Flujo normal de guardado ────────────────────────────────
     // 1. Mostrar Loading Dialog (Bloqueante)
-    showDialog(
+    showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const Center(
-        child: CircularProgressIndicator(color: AppColors.primaryOrange),
-      ),
+      builder:
+          (_) => const Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
+          ),
     );
 
     try {
       final activityTypeStr = _selectedActivity.name.toUpperCase();
-      
+
       // 2. Await Persistencia real
       final sessionId = await ref
           .read(trackingControllerProvider.notifier)
           .stopTracking(activityType: activityTypeStr);
-          
-      // 3. Cerrar Loading
+
+      // 3. Cerrar Loading (siempre)
       if (mounted) {
         Navigator.of(context, rootNavigator: true).pop();
       }
 
-      // 4. Navegar o Mostrar Error
+      // 4. Navegación Blindada
       if (sessionId != null && sessionId > 0 && mounted) {
-        // Limpiar estado visual de tracking
         ref.read(trackingControllerProvider.notifier).resetTracking();
-        
-        // Navegar con ID seguro
         Navigator.of(context).pushNamed('/summary', arguments: sessionId);
       } else {
-        throw Exception("Guardado fallido (ID inválido)");
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'No se pudo guardar la sesión (datos insuficientes?)',
+              ),
+            ),
+          );
+        }
       }
     } catch (e) {
-      // Asegurar cierre de loading ante error
       if (mounted) {
-         Navigator.of(context, rootNavigator: true).maybePop();
+        Navigator.of(context, rootNavigator: true).maybePop();
       }
-      
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('ERROR CRÍTICO: $e'),
             backgroundColor: Colors.red,
-            duration: const Duration(seconds: 5),
-            action: SnackBarAction(label: 'REINTENTAR', onPressed: _onStopPressed),
           ),
         );
       }
     }
   }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PIXEL BORDER PAINTER — borde pixelado animado para selector
+// ═══════════════════════════════════════════════════════════════
+
+class _PixelBorderPainter extends CustomPainter {
+  final Color color;
+  final Paint _paint;
+
+  _PixelBorderPainter({required this.color}) : _paint = Paint()..color = color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const px = 2.0; // tamaño de "pixel" del borde
+
+    // Borde superior
+    for (double x = px; x < size.width - px; x += px) {
+      canvas.drawRect(Rect.fromLTWH(x, 0, px, px), _paint);
+    }
+    // Borde inferior
+    for (double x = px; x < size.width - px; x += px) {
+      canvas.drawRect(Rect.fromLTWH(x, size.height - px, px, px), _paint);
+    }
+    // Borde izquierdo
+    for (double y = px; y < size.height - px; y += px) {
+      canvas.drawRect(Rect.fromLTWH(0, y, px, px), _paint);
+    }
+    // Borde derecho
+    for (double y = px; y < size.height - px; y += px) {
+      canvas.drawRect(Rect.fromLTWH(size.width - px, y, px, px), _paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PixelBorderPainter oldDelegate) =>
+      color != oldDelegate.color;
 }

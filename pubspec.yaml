@@ -25,6 +25,7 @@ dependencies:
   # --- Geolocalización ---
   geolocator: any
   permission_handler: any
+  pedometer: ^4.0.0
 
   # --- Navegación ---
   go_router: any
@@ -36,6 +37,8 @@ dependencies:
   uuid: any
   path_provider: ^2.1.5
   path: ^1.9.1
+  shared_preferences: ^2.5.3
+  audioplayers: ^6.6.0
 
 dev_dependencies:
   flutter_test:
@@ -53,3 +56,4 @@ flutter:
 
   assets:
     - assets/icon/
+    - assets/pixel_icons/

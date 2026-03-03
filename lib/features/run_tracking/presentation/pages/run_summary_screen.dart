@@ -6,13 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:stamin/core/theme/app_colors.dart';
+import 'package:stamin/core/theme/theme_extensions.dart';
 import 'package:stamin/core/utils/territory_helper.dart';
 import 'package:stamin/core/widgets/pixel_button.dart';
+import 'package:stamin/core/services/retro_sound_service.dart';
 import 'package:stamin/features/gamification/presentation/providers/gamification_providers.dart';
 import 'package:stamin/features/run_tracking/domain/entities/run_session.dart';
 import 'package:stamin/features/run_tracking/presentation/providers/tracking_providers.dart';
 
 /// Pantalla de resumen post-carrera estilo "Mission Report" con mapa de territorio.
+/// REDISEÑO: Split View (Mapa Arriba / Datos Abajo) para evitar superposiciones.
 class RunSummaryScreen extends ConsumerStatefulWidget {
   final int sessionId;
 
@@ -102,13 +105,18 @@ class _RunSummaryScreenState extends ConsumerState<RunSummaryScreen>
     final sessionAsync = ref.watch(runSessionProvider(widget.sessionId));
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundDark,
       body: sessionAsync.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.primaryOrange)),
+        loading:
+            () => const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
         error: (err, stack) => Center(child: Text('Error: $err')),
         data: (session) {
           if (session == null) {
+            // == TESTING MODE (ID 0) ==
+            if (widget.sessionId == 0) {
+              return _buildLayout(null, isTestMode: true);
+            }
             return const Center(child: Text('SESSION NOT FOUND'));
           }
 
@@ -123,164 +131,209 @@ class _RunSummaryScreenState extends ConsumerState<RunSummaryScreen>
             _startAnimations(session);
           });
 
-          return Stack(
-            children: [
-              // CAPA 1: MAPA DE FONDO (Si hay puntos)
-              if (hasPoints && _mapBounds != null)
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: 0.4, // Oscurecido para no competir con texto
-                    child: FlutterMap(
-                      options: MapOptions(
-                        initialCenter: _mapBounds!.center,
-                        initialZoom: 15.0,
-                        initialCameraFit: CameraFit.bounds(
-                          bounds: _mapBounds!,
-                          padding: const EdgeInsets.all(50),
-                        ),
-                        interactionOptions: const InteractionOptions(
-                          flags: InteractiveFlag.none, // Mapa estático
-                        ),
-                      ),
-                      children: [
-                        TileLayer(
-                          urlTemplate:
-                              'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-                          subdomains: const ['a', 'b', 'c'],
-                        ),
-                        // Territorio (Polígono)
-                        PolygonLayer(
-                          polygons: [
-                            Polygon(
-                              points: _territoryLatLngs,
-                              color: AppColors.primaryOrange.withOpacity(0.2),
-                              borderColor: AppColors.primaryOrange,
-                              borderStrokeWidth: 2,
-                              isFilled: true,
-                            ),
-                          ],
-                        ),
-                        // Ruta (Línea)
-                        PolylineLayer(
-                          polylines: [
-                            Polyline(
-                              points: _routeLatLngs,
-                              color: Colors.white,
-                              strokeWidth: 3,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-              // CAPA 2: GRADIENTE PARA TEXTO
-              Positioned.fill(
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        AppColors.backgroundDark.withOpacity(0.8),
-                        AppColors.backgroundDark.withOpacity(0.6),
-                        AppColors.backgroundDark, // Full negro abajo para botones
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-
-              // CAPA 3: CONTENIDO UI
-              SafeArea(
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                  child: Column(
-                    children: [
-                      const Spacer(),
-
-                      // TÍTULO
-                      _buildTitleSection(),
-
-                      const SizedBox(height: 40),
-
-                      // STATS
-                      _buildStatsGrid(session),
-
-                      const SizedBox(height: 32),
-
-                      // XP
-                      _buildXpSection(session),
-
-                      const Spacer(flex: 2),
-
-                      // BOTÓN
-                      PixelButton(
-                        text: 'GUARDAR Y SALIR',
-                        onPressed: () => _onSaveAndExit(session),
-                        color: AppColors.primaryOrange,
-                        textColor: Colors.white,
-                        icon: Icons.save_alt_rounded,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          );
+          return _buildLayout(session, isTestMode: false);
         },
       ),
     );
   }
 
-  Widget _buildTitleSection() {
+  Widget _buildLayout(RunSession? session, {required bool isTestMode}) {
+    // Si estamos en test mode, generamos datos fake
+    if (isTestMode && session == null) {
+      _generateTestData();
+      session = RunSession(
+        id: 0,
+        startTime: DateTime.now(),
+        totalDistanceMeters: 5000,
+        elapsedSeconds: 1800,
+        xpEarned: 500,
+        areaSqM: 1500,
+      );
+    }
+
     return Column(
       children: [
-        Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(
-            gradient: AppColors.sunsetGradient,
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 3),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black54,
-                blurRadius: 0,
-                offset: Offset(4, 4),
+        // ============================================
+        // 1. ZONA MAPA (Superior - 55%)
+        // ============================================
+        Expanded(
+          flex: 55,
+          child: Stack(
+            children: [
+              // El Mapa
+              FlutterMap(
+                options: MapOptions(
+                  initialCenter: _mapBounds!.center,
+                  initialZoom: 15.0,
+                  initialCameraFit: CameraFit.bounds(
+                    bounds: _mapBounds!,
+                    // Padding extra arriba para el título flotante, y abajo para que no pegue al borde
+                    padding: const EdgeInsets.only(
+                      top: 100,
+                      bottom: 40,
+                      left: 40,
+                      right: 40,
+                    ),
+                  ),
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.none, // Mapa estático
+                  ),
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate: context.mapTileUrl,
+                    subdomains: const ['a', 'b', 'c'],
+                  ),
+                  // Territorio (Polígono) - ESTILO PIXEL RETRO
+                  PolygonLayer(
+                    polygons: [
+                      Polygon(
+                        points: _territoryLatLngs,
+                        // Relleno: Naranja semitransparente un poco más fuerte
+                        color: AppColors.primary.withValues(alpha: 0.4),
+                        // Borde: "Pixeleado" (Punteado grueso)
+                        borderColor: AppColors.primary,
+                        borderStrokeWidth: 6, // Grueso para simular blocks
+                        isDotted: true, // Efecto punteado/digital
+                        isFilled: true,
+                      ),
+                    ],
+                  ),
+                  // PolylineLayer ELIMINADA (Ruta blanca) a petición del usuario
+                ],
+              ),
+
+              // Overlay Título (Gradiente superior + Texto)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 140, // Espacio para el título
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Theme.of(
+                          context,
+                        ).scaffoldBackgroundColor.withValues(alpha: 0.95),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                  child: SafeArea(child: _buildTitleOverlay()),
+                ),
               ),
             ],
           ),
-          child: const Icon(
-            Icons.flag_rounded, // Bandera de conquista
-            color: Colors.white,
-            size: 36,
+        ),
+
+        // ============================================
+        // 2. ZONA DATOS (Inferior - 45%)
+        // ============================================
+        Expanded(
+          flex: 45,
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              // Borde superior estilo pixel art
+              border: const Border(
+                top: BorderSide(color: AppColors.xpGold, width: 4),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.5),
+                  blurRadius: 10,
+                  offset: const Offset(0, -5),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  // XP Bar prominentemente
+                  _buildXpSection(session!),
+
+                  // Grid de Stats
+                  _buildStatsGrid(session),
+
+                  // Botón Final
+                  PixelButton(
+                    text: isTestMode ? 'SALIR (TEST)' : 'GUARDAR Y SALIR',
+                    onPressed:
+                        isTestMode
+                            ? () => Navigator.of(context).pop()
+                            : () => _onSaveAndExit(session!),
+                    color: isTestMode ? Colors.red : AppColors.primary,
+                    textColor: Colors.white,
+                    icon: Icons.save_alt_rounded,
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
-        const SizedBox(height: 24),
-        Text(
-          'TERRITORIO',
-          style: GoogleFonts.pressStart2p(
-            fontSize: 20,
-            color: Colors.white,
-            letterSpacing: 4,
-          ),
+      ],
+    );
+  }
+
+  void _generateTestData() {
+    if (_routeLatLngs.isNotEmpty) return;
+    const center = LatLng(-34.6037, -58.3816);
+    final offsets = [
+      const LatLng(-0.005, -0.005),
+      const LatLng(-0.005, 0.005),
+      const LatLng(0.005, 0.005),
+      const LatLng(0.005, -0.005),
+    ];
+    final route =
+        offsets
+            .map(
+              (o) => LatLng(
+                center.latitude + o.latitude,
+                center.longitude + o.longitude,
+              ),
+            )
+            .toList();
+
+    _routeLatLngs = route;
+    _territoryLatLngs = route;
+    _mapBounds = LatLngBounds.fromPoints(route);
+    _calculatedAreaSqM = 1500;
+    _displayedXp = 500;
+  }
+
+  Widget _buildTitleOverlay() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.flag_rounded, color: AppColors.primary, size: 24),
+            const SizedBox(width: 10),
+            Text(
+              'TERRITORIO',
+              style: GoogleFonts.pressStart2p(
+                fontSize: 16,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Icon(Icons.flag_rounded, color: AppColors.primary, size: 24),
+          ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Text(
           'CONQUISTADO',
           style: GoogleFonts.pressStart2p(
-            fontSize: 18, // Ajustado para que quepa mejor
-            color: AppColors.primaryOrange,
-            letterSpacing: 2,
-            shadows: [
-              const Shadow(
-                color: AppColors.primaryOrange,
-                blurRadius: 20,
-              ),
-            ],
+            fontSize: 20,
+            color: AppColors.primary,
+            shadows: [const Shadow(color: AppColors.primary, blurRadius: 15)],
           ),
         ),
       ],
@@ -323,9 +376,9 @@ class _RunSummaryScreenState extends ConsumerState<RunSummaryScreen>
             Expanded(
               child: _StatCard(
                 label: 'DOMINIO',
-                // USAR EL ÁREA REAL CALCULADA POR CONVEX HULL
                 value: _calculatedAreaSqM.toStringAsFixed(0),
                 unit: 'm²',
+                isHighlight: true, // Destacar el dominio
               ),
             ),
           ],
@@ -335,66 +388,51 @@ class _RunSummaryScreenState extends ConsumerState<RunSummaryScreen>
   }
 
   Widget _buildXpSection(RunSession session) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceDark,
-        border: Border.all(color: AppColors.xpGold, width: 2),
-        boxShadow: const [
-           BoxShadow(
-            color: Colors.black,
-            offset: Offset(4, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'XP GANADA',
-                style: GoogleFonts.pressStart2p(
-                  fontSize: 10,
-                  color: AppColors.xpGold,
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'XP OBTENIDA',
+              style: GoogleFonts.pressStart2p(
+                fontSize: 10,
+                color: AppColors.xpGold,
               ),
-              Text(
-                '+$_displayedXp',
-                style: GoogleFonts.pressStart2p(
-                  fontSize: 16,
-                  color: AppColors.xpGold,
-                ),
+            ),
+            Text(
+              '+$_displayedXp',
+              style: GoogleFonts.pressStart2p(
+                fontSize: 16,
+                color: AppColors.xpGold,
               ),
-            ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Container(
+          height: 16, // Barra más compacta
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
           ),
-          const SizedBox(height: 16),
-          AnimatedBuilder(
+          alignment: Alignment.centerLeft,
+          child: AnimatedBuilder(
             animation: _xpBarController,
             builder: (context, child) {
-              return Container(
-                height: 16,
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-                alignment: Alignment.centerLeft,
-                child: FractionallySizedBox(
-                  widthFactor: _xpBarController.value.clamp(0.0, 1.0),
-                  child: Container(
-                    color: AppColors.xpGold,
-                  ),
-                ),
+              return FractionallySizedBox(
+                widthFactor: _xpBarController.value.clamp(0.0, 1.0),
+                child: Container(color: AppColors.xpGold),
               );
             },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
   Future<void> _onSaveAndExit(RunSession session) async {
-    // 1. Guardar en UserProfile (Persistencia Gamificación)
+    RetroSoundService().playMenuSelect(); // Sonido interactivo
     final userRepo = ref.read(userProfileRepositoryProvider);
     final oldProfile = await userRepo.getProfile();
     final oldLevel = oldProfile.level;
@@ -404,12 +442,11 @@ class _RunSummaryScreenState extends ConsumerState<RunSummaryScreen>
       distanceMeters: session.totalDistanceMeters,
     );
 
-    // 2. Refrescar UI Home
     ref.invalidate(sessionsListProvider);
     ref.invalidate(userProfileProvider);
 
-    // 3. Feedback Level Up
     if (newProfile.level > oldLevel && mounted) {
+      RetroSoundService().playSuccess(); // Fanfarria mayor por nivel arriba
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppColors.accentViolet,
@@ -423,7 +460,6 @@ class _RunSummaryScreenState extends ConsumerState<RunSummaryScreen>
       await Future<void>.delayed(const Duration(seconds: 2));
     }
 
-    // 4. Salir
     if (mounted) {
       Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
     }
@@ -434,26 +470,22 @@ class _StatCard extends StatelessWidget {
   final String label;
   final String value;
   final String unit;
+  final bool isHighlight;
 
   const _StatCard({
     required this.label,
     required this.value,
     required this.unit,
+    this.isHighlight = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceDark.withOpacity(0.9), // Fondo más opaco para leer sobre mapa
-        border: Border.all(color: AppColors.surfaceVariant, width: 2),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black,
-            offset: Offset(4, 4),
-          ),
-        ],
+        color: Theme.of(context).colorScheme.surface,
+        boxShadow: const [BoxShadow(color: Colors.black, offset: Offset(2, 2))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -462,27 +494,36 @@ class _StatCard extends StatelessWidget {
             label,
             style: GoogleFonts.pressStart2p(
               fontSize: 8,
-              color: AppColors.textSecondary,
+              color:
+                  isHighlight
+                      ? AppColors.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            value,
-            style: GoogleFonts.pressStart2p(
-              fontSize: 14,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          if (unit.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              unit,
-              style: GoogleFonts.pressStart2p(
-                fontSize: 8,
-                color: AppColors.textDisabled,
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                value,
+                style: GoogleFonts.pressStart2p(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
-            ),
-          ],
+              if (unit.isNotEmpty) ...[
+                const SizedBox(width: 4),
+                Text(
+                  unit,
+                  style: GoogleFonts.pressStart2p(
+                    fontSize: 8,
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                ),
+              ],
+            ],
+          ),
         ],
       ),
     );

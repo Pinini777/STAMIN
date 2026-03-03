@@ -9,13 +9,8 @@ import 'package:stamin/features/run_tracking/presentation/controllers/tracking_c
 // PROVIDERS — Inyección de dependencias con Riverpod
 // ============================================================
 
-/// Provider para la instancia de ObjectBoxService.
-/// Se sobreescribe en main.dart con el valor real.
-final objectBoxServiceProvider = Provider<ObjectBoxService>((Ref ref) {
-  throw UnimplementedError(
-    'objectBoxServiceProvider debe ser sobreescrito con ProviderScope.overrides',
-  );
-});
+// Provider movido a objectbox_service.dart
+// final objectBoxServiceProvider...
 
 /// Provider para el repositorio de tracking.
 /// Depende de ObjectBoxService para obtener el Store.
@@ -35,7 +30,7 @@ final trackingControllerProvider =
 /// Usa el patrón moderno de Riverpod 3.x (Notifier en vez de StateNotifier).
 class TrackingNotifier extends Notifier<TrackingState> {
   /// Controlador de lógica de negocio.
-  late final TrackingController _controller;
+  late TrackingController _controller;
 
   @override
   TrackingState build() {

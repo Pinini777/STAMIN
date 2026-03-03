@@ -52,5 +52,8 @@
 	<string>STAMIN necesita acceso a tu ubicación en segundo plano para seguir rastreando tu carrera cuando la pantalla está apagada.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>STAMIN necesita acceso a tu ubicación para rastrear tu carrera en tiempo real, incluso con la pantalla apagada.</string>
+	<!-- Permiso de movimiento para podómetro -->
+	<key>NSMotionUsageDescription</key>
+	<string>STAMIN necesita acceso al podómetro para contar tus pasos diarios y mantener tu progreso activo.</string>
 </dict>
 </plist>

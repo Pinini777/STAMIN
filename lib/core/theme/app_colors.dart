@@ -1,59 +1,112 @@
 import 'package:flutter/material.dart';
 
-/// Paleta de colores de STAMIN.
+/// Paleta de colores de STAMIN — "Arcade Quest".
 ///
-/// Filosofía: "Solarpunk" — degradados de atardecer y cielo,
-/// con modo oscuro profundo como base principal.
-/// Evitamos neones saturados; buscamos calidez y claridad.
+/// Amarillo arcade como identidad principal. Deep Navy para modo oscuro.
+/// Fusión retro-moderna: vibrante sin ser neón, cálido sin ser genérico.
 abstract final class AppColors {
-  // --- Fondo (Dark Mode) ---
-  /// Negro profundo para el fondo principal.
-  static const Color backgroundDark = Color(0xFF0D0D0D);
+  // ═══════════════════════════════════════════════════
+  // BRAND IDENTITY
+  // ═══════════════════════════════════════════════════
 
-  /// Gris muy oscuro para tarjetas/superficies elevadas.
-  static const Color surfaceDark = Color(0xFF1A1A2E);
+  /// Amarillo Arcade — color de marca principal.
+  /// Evoca marquesinas de arcade, monedas, power-ups.
+  static const Color primary = Color(0xFFFFCA28);
 
-  /// Gris oscuro para elementos secundarios.
-  static const Color surfaceVariant = Color(0xFF16213E);
+  /// Carmesí Arcade — urgencia, pausa, detener.
+  static const Color secondary = Color(0xFFE63946);
 
-  // --- Acentos Solarpunk ---
-  /// Naranja atardecer cálido — color principal de acción.
-  static const Color primaryOrange = Color(0xFFE94560);
+  /// Violeta Power — XP, niveles, logros, gamificación.
+  static const Color accent = Color(0xFF7B2FBE);
 
-  /// Violeta profundo — secundario, ligas y ranking.
-  static const Color accentViolet = Color(0xFF7B2D8E);
+  /// Verde Victoria — éxito, completado, reanudar.
+  static const Color success = Color(0xFF2ECC71);
 
-  /// Turquesa cielo — para XP, progreso y health.
-  static const Color accentTurquoise = Color(0xFF0F3460);
-
-  /// Verde esmeralda — para éxito, completado, victorias.
-  static const Color successGreen = Color(0xFF00C853);
-
-  /// Amarillo cálido — para warnings, XP ganado.
+  /// Dorado XP — barras de experiencia, medallas.
   static const Color xpGold = Color(0xFFFFD700);
 
-  // --- Clean Theme (Light) ---
-  static const Color backgroundLight = Colors.white;
-  static const Color surfaceLight = Colors.white;
-  static const Color textDark = Color(0xFF1D1D1F); // Apple-style dark grey
+  // ═══════════════════════════════════════════════════
+  // LIGHT MODE (Default)
+  // ═══════════════════════════════════════════════════
 
-  // --- Gradients ---
-  static const LinearGradient sunsetGradient = LinearGradient(
-    colors: [Color(0xFFE94560), Color(0xFF7B2D8E)],
+  /// Off-white cálido — fondo general (no estéril).
+  static const Color backgroundLight = Color(0xFFFAFAF8);
+
+  /// Blanco puro — tarjetas, contenedores.
+  static const Color surfaceLight = Color(0xFFFFFFFF);
+
+  /// Tintado cálido — inputs, chips no seleccionados.
+  static const Color surfaceVariantLight = Color(0xFFF2F0EC);
+
+  /// Negro Apple — texto principal.
+  static const Color textPrimaryLight = Color(0xFF1D1D1F);
+
+  /// Gris medio — etiquetas secundarias.
+  static const Color textSecondaryLight = Color(0xFF6E6E73);
+
+  /// Gris claro — placeholders, iconos inactivos.
+  static const Color textDisabledLight = Color(0xFFAEAEB2);
+
+  /// Separadores light.
+  static const Color dividerLight = Color(0xFFE5E5EA);
+
+  // ═══════════════════════════════════════════════════
+  // DARK MODE (Arcane Purple — complementario violeta)
+  // ═══════════════════════════════════════════════════
+
+  /// Obsidian Violet — fondo principal oscuro profundo.
+  static const Color backgroundDark = Color(0xFF110B1F);
+
+  /// Nebula Purple — tarjetas, contenedores elevados.
+  static const Color surfaceDark = Color(0xFF1E1235);
+
+  /// Dim Amethyst — inputs, chips no seleccionados.
+  static const Color surfaceVariantDark = Color(0xFF2A1B4D);
+
+  /// Arcade Yellow — texto principal (máximo contraste sobre púrpura).
+  static const Color textPrimaryDark = Color(0xFFFFCA28);
+
+  /// Muted Gold — etiquetas secundarias.
+  static const Color textSecondaryDark = Color(0xFFC4A265);
+
+  /// Dusty Lavender — placeholders, iconos inactivos.
+  static const Color textDisabledDark = Color(0xFF4A3B6B);
+
+  /// Separadores dark violeta.
+  static const Color dividerDark = Color(0xFF2E1F50);
+
+  // ═══════════════════════════════════════════════════
+  // LEGACY ALIASES (compatibilidad con código existente)
+  // ═══════════════════════════════════════════════════
+
+  static const Color primaryOrange = primary;
+  static const Color accentViolet = accent;
+  static const Color accentTurquoise = Color(0xFF0F3460);
+  static const Color successGreen = success;
+  static const Color surfaceVariant = surfaceVariantLight;
+  static const Color textDark = textPrimaryLight;
+  static const Color textPrimary = textPrimaryLight;
+  static const Color textSecondary = textSecondaryLight;
+  static const Color textDisabled = textDisabledLight;
+
+  // ═══════════════════════════════════════════════════
+  // GRADIENTS
+  // ═══════════════════════════════════════════════════
+
+  /// Quest Gradient: Amarillo → Violeta (CTA principal, épico).
+  static const LinearGradient questGradient = LinearGradient(
+    colors: [Color(0xFFFFCA28), Color(0xFF7B2FBE)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  /// Nuevo Gradiente "Adidas style": Naranja a Rosa.
-  static const LinearGradient adidasGradient = LinearGradient(
-    colors: [Color(0xFFFF512F), Color(0xFFDD2476)],
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
+  /// Sunset Gradient: Amarillo → Carmesí (acciones premium).
+  static const LinearGradient sunsetGradient = LinearGradient(
+    colors: [Color(0xFFFFCA28), Color(0xFFE63946)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
   );
 
-  // --- Texto ---
-  /// Blanco puro (legacy dark mode).
-  static const Color textPrimary = Color(0xFFF5F5F5);
-  static const Color textSecondary = Color(0xFF9E9E9E);
-  static const Color textDisabled = Color(0xFF616161);
+  /// Alias legacy.
+  static const LinearGradient adidasGradient = sunsetGradient;
 }

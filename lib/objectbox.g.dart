@@ -14,6 +14,8 @@ import 'package:objectbox/internal.dart'
 import 'package:objectbox/objectbox.dart' as obx;
 import 'package:objectbox_flutter_libs/objectbox_flutter_libs.dart';
 
+import 'features/activity/data/models/daily_activity_model.dart';
+import 'features/activity/data/models/device_pedometer_state.dart';
 import 'features/gamification/data/models/user_profile_model.dart';
 import 'features/run_tracking/data/models/location_point_model.dart';
 import 'features/run_tracking/data/models/run_session_model.dart';
@@ -76,7 +78,7 @@ final _entities = <obx_int.ModelEntity>[
   obx_int.ModelEntity(
     id: const obx_int.IdUid(2, 2820927172805058247),
     name: 'RunSessionModel',
-    lastPropertyId: const obx_int.IdUid(7, 3703926394798002881),
+    lastPropertyId: const obx_int.IdUid(9, 5445008049850875101),
     flags: 0,
     properties: <obx_int.ModelProperty>[
       obx_int.ModelProperty(
@@ -121,6 +123,18 @@ final _entities = <obx_int.ModelEntity>[
         type: 6,
         flags: 0,
       ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(8, 8584114795350016531),
+        name: 'areaSqM',
+        type: 8,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(9, 5445008049850875101),
+        name: 'activityType',
+        type: 9,
+        flags: 0,
+      ),
     ],
     relations: <obx_int.ModelRelation>[],
     backlinks: <obx_int.ModelBacklink>[],
@@ -153,6 +167,69 @@ final _entities = <obx_int.ModelEntity>[
         id: const obx_int.IdUid(9, 2642540127929380176),
         name: 'totalDistanceMeters',
         type: 8,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(4, 463711456509322597),
+    name: 'DevicePedometerState',
+    lastPropertyId: const obx_int.IdUid(4, 4337048475236868907),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 8591605486963727781),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 7520656401982459116),
+        name: 'lastSensorValue',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 5773679700478195203),
+        name: 'stepsAtMidnightOffset',
+        type: 6,
+        flags: 0,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(4, 4337048475236868907),
+        name: 'lastSavedDate',
+        type: 10,
+        flags: 0,
+      ),
+    ],
+    relations: <obx_int.ModelRelation>[],
+    backlinks: <obx_int.ModelBacklink>[],
+  ),
+  obx_int.ModelEntity(
+    id: const obx_int.IdUid(5, 9144755494990168867),
+    name: 'DailyActivityModel',
+    lastPropertyId: const obx_int.IdUid(3, 7233381243560065971),
+    flags: 0,
+    properties: <obx_int.ModelProperty>[
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(1, 935782620906807926),
+        name: 'id',
+        type: 6,
+        flags: 1,
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(2, 6030941767074137936),
+        name: 'date',
+        type: 10,
+        flags: 8,
+        indexId: const obx_int.IdUid(1, 4331210523084378905),
+      ),
+      obx_int.ModelProperty(
+        id: const obx_int.IdUid(3, 7233381243560065971),
+        name: 'steps',
+        type: 6,
         flags: 0,
       ),
     ],
@@ -199,8 +276,8 @@ Future<obx.Store> openStore({
 obx_int.ModelDefinition getObjectBoxModel() {
   final model = obx_int.ModelInfo(
     entities: _entities,
-    lastEntityId: const obx_int.IdUid(3, 4356424236281915519),
-    lastIndexId: const obx_int.IdUid(0, 0),
+    lastEntityId: const obx_int.IdUid(5, 9144755494990168867),
+    lastIndexId: const obx_int.IdUid(1, 4331210523084378905),
     lastRelationId: const obx_int.IdUid(0, 0),
     lastSequenceId: const obx_int.IdUid(0, 0),
     retiredEntityUids: const [],
@@ -303,7 +380,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
         object.id = id;
       },
       objectToFB: (RunSessionModel object, fb.Builder fbb) {
-        fbb.startTable(8);
+        final activityTypeOffset = fbb.writeString(object.activityType);
+        fbb.startTable(10);
         fbb.addInt64(0, object.id);
         fbb.addInt64(1, object.startTime.millisecondsSinceEpoch);
         fbb.addInt64(2, object.endTime?.millisecondsSinceEpoch);
@@ -311,6 +389,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
         fbb.addInt64(4, object.elapsedSeconds);
         fbb.addBool(5, object.isCompleted);
         fbb.addInt64(6, object.xpEarned);
+        fbb.addFloat64(7, object.areaSqM);
+        fbb.addOffset(8, activityTypeOffset);
         fbb.finish(fbb.endTable());
         return object.id;
       },
@@ -358,6 +438,15 @@ obx_int.ModelDefinition getObjectBoxModel() {
           16,
           0,
         );
+        final areaSqMParam = const fb.Float64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          18,
+          0,
+        );
+        final activityTypeParam = const fb.StringReader(
+          asciiOptimization: true,
+        ).vTableGet(buffer, rootOffset, 20, '');
         final object = RunSessionModel(
           id: idParam,
           startTime: startTimeParam,
@@ -366,6 +455,8 @@ obx_int.ModelDefinition getObjectBoxModel() {
           elapsedSeconds: elapsedSecondsParam,
           isCompleted: isCompletedParam,
           xpEarned: xpEarnedParam,
+          areaSqM: areaSqMParam,
+          activityType: activityTypeParam,
         );
 
         return object;
@@ -418,6 +509,100 @@ obx_int.ModelDefinition getObjectBoxModel() {
           name: nameParam,
           totalXp: totalXpParam,
           totalDistanceMeters: totalDistanceMetersParam,
+        );
+
+        return object;
+      },
+    ),
+    DevicePedometerState: obx_int.EntityDefinition<DevicePedometerState>(
+      model: _entities[3],
+      toOneRelations: (DevicePedometerState object) => [],
+      toManyRelations: (DevicePedometerState object) => {},
+      getId: (DevicePedometerState object) => object.id,
+      setId: (DevicePedometerState object, int id) {
+        object.id = id;
+      },
+      objectToFB: (DevicePedometerState object, fb.Builder fbb) {
+        fbb.startTable(5);
+        fbb.addInt64(0, object.id);
+        fbb.addInt64(1, object.lastSensorValue);
+        fbb.addInt64(2, object.stepsAtMidnightOffset);
+        fbb.addInt64(3, object.lastSavedDate.millisecondsSinceEpoch);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final lastSensorValueParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          6,
+          0,
+        );
+        final stepsAtMidnightOffsetParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          8,
+          0,
+        );
+        final lastSavedDateParam = DateTime.fromMillisecondsSinceEpoch(
+          const fb.Int64Reader().vTableGet(buffer, rootOffset, 10, 0),
+        );
+        final object = DevicePedometerState(
+          id: idParam,
+          lastSensorValue: lastSensorValueParam,
+          stepsAtMidnightOffset: stepsAtMidnightOffsetParam,
+          lastSavedDate: lastSavedDateParam,
+        );
+
+        return object;
+      },
+    ),
+    DailyActivityModel: obx_int.EntityDefinition<DailyActivityModel>(
+      model: _entities[4],
+      toOneRelations: (DailyActivityModel object) => [],
+      toManyRelations: (DailyActivityModel object) => {},
+      getId: (DailyActivityModel object) => object.id,
+      setId: (DailyActivityModel object, int id) {
+        object.id = id;
+      },
+      objectToFB: (DailyActivityModel object, fb.Builder fbb) {
+        fbb.startTable(4);
+        fbb.addInt64(0, object.id);
+        fbb.addInt64(1, object.date.millisecondsSinceEpoch);
+        fbb.addInt64(2, object.steps);
+        fbb.finish(fbb.endTable());
+        return object.id;
+      },
+      objectFromFB: (obx.Store store, ByteData fbData) {
+        final buffer = fb.BufferContext(fbData);
+        final rootOffset = buffer.derefObject(0);
+        final idParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          4,
+          0,
+        );
+        final dateParam = DateTime.fromMillisecondsSinceEpoch(
+          const fb.Int64Reader().vTableGet(buffer, rootOffset, 6, 0),
+        );
+        final stepsParam = const fb.Int64Reader().vTableGet(
+          buffer,
+          rootOffset,
+          8,
+          0,
+        );
+        final object = DailyActivityModel(
+          id: idParam,
+          date: dateParam,
+          steps: stepsParam,
         );
 
         return object;
@@ -502,6 +687,16 @@ class RunSessionModel_ {
   static final xpEarned = obx.QueryIntegerProperty<RunSessionModel>(
     _entities[1].properties[6],
   );
+
+  /// See [RunSessionModel.areaSqM].
+  static final areaSqM = obx.QueryDoubleProperty<RunSessionModel>(
+    _entities[1].properties[7],
+  );
+
+  /// See [RunSessionModel.activityType].
+  static final activityType = obx.QueryStringProperty<RunSessionModel>(
+    _entities[1].properties[8],
+  );
 }
 
 /// [UserProfileModel] entity fields to define ObjectBox queries.
@@ -524,5 +719,47 @@ class UserProfileModel_ {
   /// See [UserProfileModel.totalDistanceMeters].
   static final totalDistanceMeters = obx.QueryDoubleProperty<UserProfileModel>(
     _entities[2].properties[3],
+  );
+}
+
+/// [DevicePedometerState] entity fields to define ObjectBox queries.
+class DevicePedometerState_ {
+  /// See [DevicePedometerState.id].
+  static final id = obx.QueryIntegerProperty<DevicePedometerState>(
+    _entities[3].properties[0],
+  );
+
+  /// See [DevicePedometerState.lastSensorValue].
+  static final lastSensorValue = obx.QueryIntegerProperty<DevicePedometerState>(
+    _entities[3].properties[1],
+  );
+
+  /// See [DevicePedometerState.stepsAtMidnightOffset].
+  static final stepsAtMidnightOffset =
+      obx.QueryIntegerProperty<DevicePedometerState>(
+        _entities[3].properties[2],
+      );
+
+  /// See [DevicePedometerState.lastSavedDate].
+  static final lastSavedDate = obx.QueryDateProperty<DevicePedometerState>(
+    _entities[3].properties[3],
+  );
+}
+
+/// [DailyActivityModel] entity fields to define ObjectBox queries.
+class DailyActivityModel_ {
+  /// See [DailyActivityModel.id].
+  static final id = obx.QueryIntegerProperty<DailyActivityModel>(
+    _entities[4].properties[0],
+  );
+
+  /// See [DailyActivityModel.date].
+  static final date = obx.QueryDateProperty<DailyActivityModel>(
+    _entities[4].properties[1],
+  );
+
+  /// See [DailyActivityModel.steps].
+  static final steps = obx.QueryIntegerProperty<DailyActivityModel>(
+    _entities[4].properties[2],
   );
 }
